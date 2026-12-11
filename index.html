@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .gbar{height:18px;flex:none;display:grid;place-items:center;background:#fff;position:relative;z-index:30}
 .gbar i{width:110px;height:4px;border-radius:4px;background:#222}
 .note{position:fixed;left:12px;bottom:10px;color:#aaa;font-size:12px}
-@media(max-width:500px){body{background:#fff;display:block}.stage{transform:none!important;height:100%}.device{width:100%;height:100%;border-radius:0;padding:0;box-shadow:none;background:#fff}.device:before{display:none}.screen{width:100%;height:100%;border-radius:0}.sbar,.gbar,.note{display:none}}
+@media(max-width:500px){body{background:#fff;display:block;place-items:normal}.stage{transform:none!important;width:100%;height:100%}.device{width:100%;height:100%;border-radius:0;padding:0;box-shadow:none;background:#fff}.device:before{display:none}.screen{width:100%;height:100%;border-radius:0}.sbar,.gbar,.note{display:none}}
 
 #app{flex:1;position:relative;overflow:hidden}
 .view{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
@@ -67,7 +67,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .play .ms{font-size:22px}
 .sec{display:flex;justify-content:space-between;align-items:baseline;padding:22px 22px 8px}
 .sec b{font-weight:700}.sec button{text-decoration:underline}
-.row{display:flex;gap:14px;overflow-x:auto;padding:0 22px 4px;scroll-snap-type:x proximity}
+.row{display:flex;gap:14px;overflow-x:auto;padding:0 22px 4px;scroll-padding-left:22px;scroll-snap-type:x proximity}
 .it{flex:none;width:84px;text-align:left;scroll-snap-align:start}
 .it .cv{width:84px;height:84px}
 .it .n{margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
