@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FitMix · Admin</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+<style>
+:root{--ink:#111;--mut:#6b6b73;--line:#e7e7ea;--bg:#f6f6f8;--pink:#ff3d8b;--green:#1f9d55;--red:#d93636;--amber:#b7791f}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.ms{font-family:'Material Symbols Rounded';font-size:20px;line-height:1;vertical-align:-5px;font-weight:normal;font-style:normal;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;-webkit-font-feature-settings:'liga';font-feature-settings:'liga'}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.5px}.logo i{color:var(--pink);font-style:normal}
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login form{background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px;width:min(360px,100%);display:grid;gap:12px}
+/* layout */
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.side{background:#111;color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.side .logo{margin:0 8px 18px}
+.side button{background:none;border:0;color:#bbb;text-align:left;padding:10px 12px;border-radius:10px;display:flex;gap:10px;align-items:center}
+.side button.on,.side button:hover{background:#222;color:#fff}
+.side .sp{flex:1}
+main{padding:28px clamp(16px,3vw,40px);min-width:0}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.4px}
+.lead{color:var(--mut);margin:0 0 20px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.bar .grow{flex:1}
+@media(max-width:800px){.app{grid-template-columns:1fr}.side{position:sticky;height:auto;flex-direction:row;overflow-x:auto;padding:10px;z-index:5}.side .logo,.side .sp{display:none}.side button{white-space:nowrap;padding:8px 10px}.side button .t{font-size:13px}main{padding:18px 14px}}
+/* bits */
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.btn:hover{border-color:#c9c9cf}
+.btn.dark{background:#111;color:#fff;border-color:#111}
+.btn.pink{background:var(--pink);color:#fff;border-color:var(--pink)}
+.btn.sm{padding:5px 9px;font-size:12.5px;border-radius:8px}
+.btn.ghost{border-color:transparent;background:none}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid #111;outline-offset:-1px}
+label{display:grid;gap:5px;font-size:12.5px;font-weight:600;color:#333}
+label small{font-weight:400;color:var(--mut)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.kpi .n{font-size:28px;font-weight:800;letter-spacing:-.6px}
+.kpi .l{color:var(--mut);font-size:12.5px}
+.two{grid-template-columns:1fr 1fr}@media(max-width:900px){.two{grid-template-columns:1fr}}
+.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.form .full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;background:#fff}
+.tbl{border:1px solid var(--line);border-radius:14px;overflow:auto;background:#fff}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--mut);font-weight:600;background:#fafafb;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td .sub{color:var(--mut);font-size:12.5px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#eee}
+.tag.ok{background:#e3f6ea;color:var(--green)}.tag.no{background:#fde8e8;color:var(--red)}.tag.warn{background:#fdf3e1;color:var(--amber)}
+.cv{width:44px;height:44px;border-radius:8px;background:#eee center/cover;display:grid;place-items:center;color:#999;flex:none}
+.mix{display:flex;gap:10px;align-items:center}
+.empty{color:var(--mut);text-align:center;padding:30px}
+.prog{height:8px;background:#eee;border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;background:var(--pink);width:0;transition:width .2s}
+.fname{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:#f3f3f5;border-radius:8px;padding:8px 10px;word-break:break-all}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#111;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;z-index:50;max-width:90vw}
+.toast.in{opacity:1;transform:translate(-50%,0)}
+.scrim{position:fixed;inset:0;background:#0006;display:grid;place-items:center;padding:16px;z-index:40}
+.modal{background:#fff;border-radius:16px;padding:22px;width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
+.modal h3{margin:0;font-size:18px}
+.modal .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.cred{white-space:pre-wrap;background:#f3f3f5;border-radius:10px;padding:12px;font-size:13.5px}
+.err{color:var(--red);font-size:13px;min-height:1em}
+.muted{color:var(--mut)}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500}.chk input{width:auto}
+.hint{font-size:12.5px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const APP='https://fitmix-five.vercel.app';
+let TOKEN=sessionStorage.getItem('fm-admin')||'';
+let tab=location.hash.slice(1)||'resumen';
+const cache={};
+
+async function api(action,data={}){
+  const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+TOKEN},body:JSON.stringify({action,...data})});
+  const j=await r.json().catch(()=>({error:'Respuesta inválida del servidor ('+r.status+')'}));
+  if(r.status===401&&action!=='login'){TOKEN='';sessionStorage.removeItem('fm-admin');renderLogin(j.error);throw new Error(j.error)}
+  if(!r.ok)throw new Error(j.error||('Error '+r.status));
+  return j}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);requestAnimationFrame(()=>e.classList.add('in'));setTimeout(()=>{e.classList.remove('in');setTimeout(()=>e.remove(),300)},2600)}
+function modal(html){const s=document.createElement('div');s.className='scrim';s.innerHTML=`<div class="modal">${html}</div>`;document.body.append(s);
+  s.onclick=e=>{if(e.target===s)s.remove()};s.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>s.remove());return s}
+const confirmBox=(title,text,ok='Sí, continuar')=>new Promise(res=>{const m=modal(`<h3>${esc(title)}</h3><div class="muted">${text}</div><div class="row"><button class="btn" data-close>Cancelar</button><button class="btn dark" id="ok">${esc(ok)}</button></div>`);
+  m.querySelector('[data-close]').addEventListener('click',()=>res(false));m.querySelector('#ok').onclick=()=>{m.remove();res(true)}});
+const fmtBytes=b=>b>1e9?(b/1e9).toFixed(2)+' GB':b>1e6?(b/1e6).toFixed(1)+' MB':Math.round(b/1e3)+' KB';
+const fmtDate=d=>d?new Date(d).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):'—';
+const fmtDT=d=>d?new Date(d).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+const hrs=s=>s<3600?Math.round(s/60)+' min':(s/3600).toFixed(1)+' h';
+const ua=s=>{if(!s)return '';const os=/iPhone/.test(s)?'iPhone':/iPad/.test(s)?'iPad':/Android/.test(s)?'Android':/Mac OS/.test(s)?'Mac':/Windows/.test(s)?'Windows':'Otro';
+  const br=/CriOS|Chrome/.test(s)&&!/Edg/.test(s)?'Chrome':/Safari/.test(s)?'Safari':/Firefox|FxiOS/.test(s)?'Firefox':/Edg/.test(s)?'Edge':'';return os+(br?' · '+br:'')};
+const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('Copiado'),()=>toast('No se pudo copiar'));
+
+/* ---------- login ---------- */
+function renderLogin(msg){
+  $('#root').innerHTML=`<div class="login"><form id="lf"><div class="logo">Fit<i>Mix</i> <span class="muted" style="font-weight:600;font-size:15px">Admin</span></div>
+  <label>Contraseña de administrador<input id="lp" type="password" autocomplete="current-password" required></label>
+  <div class="err" id="le">${esc(msg||'')}</div><button class="btn dark" style="justify-content:center">Entrar</button></form></div>`;
+  $('#lp').focus();
+  $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='Entrando…';
+    try{const j=await api('login',{password:$('#lp').value});TOKEN=j.token;sessionStorage.setItem('fm-admin',TOKEN);renderApp()}
+    catch(err){$('#le').textContent=err.message}}}
+
+/* ---------- layout ---------- */
+const TABS=[['resumen','space_dashboard','Resumen'],['usuarios','group','Usuarios'],['mezclas','library_music','Mezclas'],['notificaciones','notifications','Notificaciones'],['estadisticas','monitoring','Estadísticas']];
+function renderApp(){
+  $('#root').innerHTML=`<div class="app"><nav class="side"><div class="logo">Fit<i>Mix</i></div>${TABS.map(([k,i,t])=>`<button data-tab="${k}" class="${tab===k?'on':''}"><span class="ms">${i}</span><span class="t">${t}</span></button>`).join('')}
+  <div class="sp"></div><button data-out><span class="ms">logout</span><span class="t">Salir</span></button></nav><main id="main"></main></div>`;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;location.hash=tab;renderApp()});
+  $('[data-out]').onclick=()=>{TOKEN='';sessionStorage.removeItem('fm-admin');renderLogin()};
+  VIEWS[tab]()}
+const main=()=>$('#main');
+const loading=t=>main().innerHTML=`<h1>${t}</h1><p class="lead">Cargando…</p>`;
+const fail=(t,e)=>main().innerHTML=`<h1>${t}</h1><div class="card err">${esc(e.message)}</div>`;
+
+const VIEWS={};
+
+/* ---------- resumen ---------- */
+VIEWS.resumen=async()=>{loading('Resumen');let s;try{s=await api('summary')}catch(e){return fail('Resumen',e)}
+  const k=(n,l,go)=>`<div class="card kpi" ${go?`style="cursor:pointer" data-go="${go}"`:''}><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  main().innerHTML=`<h1>Resumen</h1><p class="lead">Estado general de FitMix.</p>
+  <div class="grid kpis">${k(s.users.active,'Usuarios activos','usuarios')}${k(s.users.suspended,'Suspendidos','usuarios')}${k(s.mixes,'Mezclas','mezclas')}${k(fmtBytes(s.bytes),'Espacio usado en el bucket','mezclas')}
+  ${k(s.plays,'Reproducciones este mes','estadisticas')}${k(s.hours+' h','Horas escuchadas este mes','estadisticas')}${k(s.subscriptions,'Teléfonos con notificaciones','notificaciones')}${k(s.users.pendingPassword,'No han cambiado su contraseña','usuarios')}</div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="card"><b>Acciones rápidas</b><div class="bar" style="margin:12px 0 0"><button class="btn dark" data-new-user><span class="ms">person_add</span>Nuevo usuario</button><button class="btn" data-go="mezclas"><span class="ms">upload</span>Subir mezcla</button><button class="btn" data-go="notificaciones"><span class="ms">send</span>Mandar notificación</button></div></div>
+    <div class="card"><b>Últimas notificaciones</b>${s.lastNotis.length?s.lastNotis.map(n=>`<div style="margin-top:10px"><div><b>${esc(n.title)}</b> <span class="muted">· ${fmtDT(n.at)}</span></div><div class="muted">${esc(n.body)}</div></div>`).join(''):'<div class="muted" style="margin-top:10px">Aún no se han enviado.</div>'}</div>
+  </div>`;
+  main().querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;location.hash=tab;renderApp()});
+  main().querySelector('[data-new-user]').onclick=()=>newUser(()=>{tab='usuarios';location.hash=tab;renderApp()})};
+
+/* ---------- usuarios ---------- */
+let uq='';
+VIEWS.usuarios=async()=>{loading('Usuarios');try{cache.users=(await api('users.list')).users}catch(e){return fail('Usuarios',e)}drawUsers()};
+function drawUsers(){
+  const q=uq.toLowerCase(),L=cache.users.filter(u=>!q||(u.name+' '+u.email).toLowerCase().includes(q));
+  const today=new Date().toISOString().slice(0,10);
+  main().innerHTML=`<h1>Usuarios</h1><p class="lead">Cada usuario entra a la app con su correo y contraseña. La cuenta solo puede estar activa en un dispositivo a la vez: si inicia sesión en otro, el anterior se cierra.</p>
+  <div class="bar"><input id="uq" class="grow" placeholder="Buscar por nombre o correo" value="${esc(uq)}" style="max-width:340px"><span class="grow"></span><button class="btn dark" id="nu"><span class="ms">person_add</span>Nuevo usuario</button></div>
+  <div class="tbl"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Vence</th><th>Dispositivo</th><th>Último acceso</th><th></th></tr></thead><tbody>
+  ${L.length?L.map(u=>{const exp=u.expires&&u.expires<today;return `<tr>
+    <td><b>${esc(u.name)}</b><div class="sub">${esc(u.email)}</div>${u.mustChange?'<span class="tag warn" title="Sigue usando la contraseña que le diste">Contraseña sin cambiar</span>':''}${u.note?`<div class="sub">📝 ${esc(u.note)}</div>`:''}</td>
+    <td>${u.status==='active'?(exp?'<span class="tag no">Vencida</span>':'<span class="tag ok">Activa</span>'):'<span class="tag no">Suspendida</span>'}</td>
+    <td>${u.expires?fmtDate(u.expires+'T12:00'):'<span class="muted">Sin fecha</span>'}</td>
+    <td>${u.device?`${esc(ua(u.device.ua))}<div class="sub">desde ${fmtDT(u.device.at)}</div>`:'<span class="muted">Ninguno</span>'}${u.deviceChanges>=3?`<div><span class="tag warn" title="Veces que la cuenta pasó a otro dispositivo">Cambió de equipo ${u.deviceChanges} veces</span></div>`:''}</td>
+    <td>${fmtDT(u.lastLogin)}</td>
+    <td><div class="acts">
+      <button class="btn sm" data-a="toggle" data-id="${u.id}">${u.status==='active'?'Suspender':'Activar'}</button>
+      <button class="btn sm" data-a="edit" data-id="${u.id}">Editar</button>
+      <button class="btn sm" data-a="reset" data-id="${u.id}">Nueva contraseña</button>
+      ${u.device?`<button class="btn sm" data-a="release" data-id="${u.id}" title="Cierra la sesión del dispositivo actual">Liberar dispositivo</button>`:''}
+      <button class="btn sm ghost danger" data-a="del" data-id="${u.id}" title="Borrar"><span class="ms">delete</span></button></div></td></tr>`}).join(''):`<tr><td colspan="6" class="empty">${cache.users.length?'Sin resultados.':'Aún no hay usuarios. Crea el primero con “Nuevo usuario”.'}</td></tr>`}
+  </tbody></table></div>`;
+  const qi=$('#uq');qi.oninput=()=>{uq=qi.value;const p=qi.selectionStart;drawUsers();const n=$('#uq');n.focus();n.setSelectionRange(p,p)};
+  $('#nu').onclick=()=>newUser(()=>VIEWS.usuarios());
+  main().querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>userAction(b.dataset.a,cache.users.find(u=>u.id===b.dataset.id)))}
+
+function credText(u,pass){return `Hola ${u.name.split(' ')[0]}, ya tienes acceso a FitMix 🎧
+
+1. Abre este link en tu celular: ${APP}
+2. Instálala: en iPhone, desde Safari toca Compartir → "Agregar a pantalla de inicio". En Android, en Chrome toca ⋮ → "Instalar app".
+3. Entra con:
+Correo: ${u.email}
+Contraseña: ${pass}
+
+Te recomendamos cambiar tu contraseña en Perfil. Tu cuenta solo puede estar abierta en un celular a la vez.`}
+function showCred(u,pass,title){const t=credText(u,pass);
+  const m=modal(`<h3>${esc(title)}</h3><div class="muted">Esta contraseña solo se muestra ahora. Copia el mensaje y mándaselo por WhatsApp o correo.</div><div class="cred">${esc(t)}</div><div class="row"><button class="btn" data-close>Cerrar</button><button class="btn dark" id="cp"><span class="ms">content_copy</span>Copiar mensaje</button></div>`);
+  m.querySelector('#cp').onclick=()=>copy(t)}
+function newUser(after){
+  const m=modal(`<h3>Nuevo usuario</h3><form id="uf" class="form">
+    <label class="full">Nombre<input name="name" required></label><label class="full">Correo<input name="email" type="email" required></label>
+    <label>Vence <small>opcional</small><input name="expires" type="date"></label><label>Nota <small>opcional</small><input name="note" placeholder="Ej. pagó en efectivo"></label>
+    <div class="full hint">Se genera una contraseña automáticamente. La cuenta queda activa desde ya.</div><div class="err full" id="ue"></div>
+    <div class="row full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn dark">Crear usuario</button></div></form>`);
+  m.querySelector('[name=name]').focus();
+  m.querySelector('#uf').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));m.querySelector('#ue').textContent='Creando…';
+    try{const j=await api('users.create',f);m.remove();showCred(j.user,j.password,'Usuario creado');after&&after()}catch(err){m.querySelector('#ue').textContent=err.message}}}
+async function userAction(a,u){
+  try{
+    if(a==='toggle'){const on=u.status!=='active';
+      if(!on&&!await confirmBox('Suspender a '+u.name,'Ya no podrá reproducir música. Puedes reactivarlo cuando quieras.','Suspender'))return;
+      await api('users.update',{id:u.id,status:on?'active':'suspended'});toast(on?'Cuenta activada':'Cuenta suspendida')}
+    else if(a==='reset'){if(!await confirmBox('Nueva contraseña para '+u.name,'La contraseña actual deja de funcionar y se cierra su sesión. Tendrás que mandarle la nueva.','Generar'))return;
+      const j=await api('users.resetPassword',{id:u.id});showCred(j.user,j.password,'Nueva contraseña')}
+    else if(a==='release'){if(!await confirmBox('Liberar dispositivo','Se cierra la sesión de '+esc(u.name)+' en '+esc(ua(u.device.ua))+'. Podrá entrar desde otro celular.','Liberar'))return;
+      await api('users.releaseDevice',{id:u.id});toast('Dispositivo liberado')}
+    else if(a==='del'){if(!await confirmBox('Borrar a '+u.name,'Se elimina su cuenta. Sus estadísticas pasadas se conservan. Esto no se puede deshacer.','Borrar'))return;
+      await api('users.delete',{id:u.id});toast('Usuario borrado')}
+    else if(a==='edit'){return editUser(u)}
+    VIEWS.usuarios()}catch(e){toast(e.message)}}
+function editUser(u){
+  const m=modal(`<h3>Editar usuario</h3><form id="ef" class="form"><label class="full">Nombre<input name="name" value="${esc(u.name)}" required></label>
+    <label class="full">Correo<input value="${esc(u.email)}" disabled><small>El correo no se puede cambiar. Si cambió, crea un usuario nuevo.</small></label>
+    <label>Vence <small>vacío = sin fecha</small><input name="expires" type="date" value="${esc(u.expires)}"></label><label>Nota<input name="note" value="${esc(u.note)}"></label>
+    <div class="err full" id="ee"></div><div class="row full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn dark">Guardar</button></div></form>`);
+  m.querySelector('#ef').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+    try{await api('users.update',{id:u.id,...f});m.remove();toast('Guardado');VIEWS.usuarios()}catch(err){m.querySelector('#ee').textContent=err.message}}}
+
+/* ---------- mezclas ---------- */
+VIEWS.mezclas=async()=>{loading('Mezclas');try{cache.mixes=await api('mixes.list')}catch(e){return fail('Mezclas',e)}drawMixes()};
+const genres=()=>[...new Set((cache.mixes?.mixes||[]).map(m=>m.genre.toUpperCase()))].sort();
+function previewName(f){const g=(f.genre||'').trim().toUpperCase(),t=(f.title||'').trim(),a=f.bpmMin,b=f.bpmMax||f.bpmMin,fo=(f.formato||'').trim().toUpperCase();
+  if(!g||!t||!a)return '<span class="muted">Llena género, título y BPM</span>';return esc(`${g} - ${t} - ${Math.min(a,b)}-${Math.max(a,b)}${fo?' - '+fo:''}.${f.ext||'mp3'}`)}
+function drawMixes(){const {mixes,bytes}=cache.mixes;
+  main().innerHTML=`<h1>Mezclas</h1><p class="lead">${mixes.length} mezcla(s) · ${fmtBytes(bytes)} en el bucket. Lo que subas aquí aparece en la app al instante.</p>
+  <div class="card" style="margin-bottom:16px"><b>Subir mezcla</b>
+  <form id="mf" class="form" style="margin-top:12px">
+    <label class="full">Archivo de audio <small>mp3, m4a, aac, wav u ogg</small><input type="file" name="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" required></label>
+    <label>Género<input name="genre" list="gl" placeholder="Ej. SALSA" required><datalist id="gl">${genres().map(g=>`<option value="${esc(g)}">`).join('')}</datalist></label>
+    <label>Título<input name="title" placeholder="Ej. Juliana" required></label>
+    <label>BPM mínimo<input name="bpmMin" type="number" min="40" max="250" placeholder="80" required></label>
+    <label>BPM máximo<input name="bpmMax" type="number" min="40" max="250" placeholder="170"></label>
+    <label>Formato <small>tipo de clase, opcional</small><input name="formato" placeholder="Ej. SPINNING"></label>
+    <label>Portada <small>opcional, jpg/png</small><input type="file" name="cover" accept="image/jpeg,image/png,image/webp"></label>
+    <div class="full"><div class="hint" style="margin-bottom:4px">Nombre con el que se guarda:</div><div class="fname" id="fn"><span class="muted">Llena género, título y BPM</span></div></div>
+    <label class="chk full"><input type="checkbox" name="notify" checked> Avisar a los usuarios con una notificación de nuevo lanzamiento</label>
+    <div class="full" id="up" hidden><div class="prog"><i></i></div><div class="hint" id="upt" style="margin-top:4px"></div></div>
+    <div class="err full" id="me"></div>
+    <div class="full"><button class="btn pink" id="mb"><span class="ms">upload</span>Subir mezcla</button></div>
+  </form></div>
+  <div class="tbl"><table><thead><tr><th>Mezcla</th><th>Género</th><th>BPM</th><th>Formato</th><th class="num">Tamaño</th><th>Subida</th><th></th></tr></thead><tbody>
+  ${mixes.length?mixes.map((m,i)=>`<tr><td><div class="mix"><div class="cv" style="${m.cover?`background-image:url('${esc(m.cover)}')`:''}">${m.cover?'':'<span class="ms">music_note</span>'}</div><div><b>${esc(m.title)}</b><div class="sub" title="${esc(m.key)}">${esc(m.key.split('/').pop())}</div></div></div></td>
+    <td>${esc(m.genre)}</td><td>${m.bpmMin?m.bpmMin+(m.bpmMax!==m.bpmMin?'–'+m.bpmMax:''):'<span class="tag warn">Sin BPM</span>'}</td><td>${esc(m.formato)||'<span class="muted">—</span>'}</td>
+    <td class="num">${fmtBytes(m.size)}</td><td>${fmtDate(m.date)}</td>
+    <td><div class="acts"><button class="btn sm" data-m="play" data-i="${i}"><span class="ms">play_arrow</span></button><button class="btn sm" data-m="edit" data-i="${i}">Editar</button><button class="btn sm" data-m="cover" data-i="${i}">Portada</button><button class="btn sm ghost danger" data-m="del" data-i="${i}"><span class="ms">delete</span></button></div></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Aún no hay mezclas.</td></tr>'}
+  </tbody></table></div>`;
+  const f=$('#mf');
+  const upd=()=>{const d=Object.fromEntries(new FormData(f));const file=f.file.files[0];d.ext=file?file.name.split('.').pop().toLowerCase():'mp3';$('#fn').innerHTML=previewName(d)};
+  f.oninput=upd;f.onchange=e=>{if(e.target.name==='file'){const file=f.file.files[0];if(file&&!f.title.value){const n=file.name.replace(/\.[^.]+$/,'').split(' - ');if(n.length>=3){f.genre.value=n[0];f.title.value=n[1];const b=(n[2].match(/\d{2,3}/g)||[]);f.bpmMin.value=b[0]||'';f.bpmMax.value=b[1]||''}else f.title.value=n[0]}}upd()};
+  f.onsubmit=e=>{e.preventDefault();uploadMix(f)};
+  main().querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>mixAction(b.dataset.m,cache.mixes.mixes[+b.dataset.i],b))}
+function putFile(url,file,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('content-type',file.type||'application/octet-stream');
+  x.upload.onprogress=e=>e.lengthComputable&&onp&&onp(e.loaded/e.total);
+  x.onload=()=>x.status<300?res():rej(new Error('El bucket respondió '+x.status));
+  x.onerror=()=>rej(new Error('No se pudo subir. Revisa que el CORS del bucket permita PUT desde '+location.origin));x.send(file)})}
+async function uploadMix(f){const d=Object.fromEntries(new FormData(f));const file=f.file.files[0],cover=f.cover.files[0];const err=$('#me');err.textContent='';
+  const ext=file.name.split('.').pop().toLowerCase();$('#mb').disabled=true;$('#up').hidden=false;const bar=$('#up i'),txt=$('#upt');
+  try{const {key,url}=await api('mixes.uploadUrl',{genre:d.genre,title:d.title,bpmMin:d.bpmMin,bpmMax:d.bpmMax||d.bpmMin,formato:d.formato,ext});
+    if(cache.mixes.mixes.some(m=>m.key===key)&&!await confirmBox('Ya existe esa mezcla','Hay un archivo con el mismo nombre. Si continúas se reemplaza.','Reemplazar'))throw new Error('Cancelado');
+    await putFile(url,file,p=>{bar.style.width=(p*100).toFixed(1)+'%';txt.textContent=`Subiendo audio… ${Math.round(p*100)}% de ${fmtBytes(file.size)}`});
+    if(cover){txt.textContent='Subiendo portada…';const c=await api('mixes.coverUrl',{key,ext:cover.name.split('.').pop()});await putFile(c.url,cover)}
+    if(d.notify){txt.textContent='Avisando a los usuarios…';const p=parseFromForm(d);
+      try{const r=await api('notis.send',{title:'Nuevo lanzamiento 🔥',body:`${d.title.trim()} · ${p} BPM ya está disponible. ¡Dale play!`,track:d.title.trim()});toast(`Mezcla publicada y aviso enviado a ${r.sent} teléfono(s)`)}
+      catch(e){toast('La mezcla se publicó, pero no se pudo mandar el aviso: '+e.message)}}
+    else toast('Mezcla publicada');
+    VIEWS.mezclas()}
+  catch(e){err.textContent=e.message;$('#mb').disabled=false}}
+const parseFromForm=d=>{const a=+d.bpmMin,b=+(d.bpmMax||d.bpmMin);return a===b?a:Math.min(a,b)+'–'+Math.max(a,b)};
+let player;
+async function mixAction(a,m,btn){try{
+  if(a==='play'){if(player&&player.dataset.k===m.key){player.paused?player.play():player.pause();return}player&&player.pause();player=new Audio(m.url);player.dataset.k=m.key;player.play();toast('Reproduciendo '+m.title+' (toca otra vez para pausar)');return}
+  if(a==='del'){if(!await confirmBox('Borrar '+m.title,'Se borra el audio y su portada del bucket. Deja de aparecer en la app. No se puede deshacer.','Borrar'))return;await api('mixes.delete',{key:m.key});toast('Mezcla borrada');return VIEWS.mezclas()}
+  if(a==='cover'){const i=document.createElement('input');i.type='file';i.accept='image/jpeg,image/png,image/webp';i.onchange=async()=>{const file=i.files[0];if(!file)return;toast('Subiendo portada…');
+      try{const c=await api('mixes.coverUrl',{key:m.key,ext:file.name.split('.').pop()});await putFile(c.url,file);toast('Portada actualizada');VIEWS.mezclas()}catch(e){toast(e.message)}};i.click();return}
+  if(a==='edit'){const md=modal(`<h3>Editar mezcla</h3><form id="xf" class="form"><label>Género<input name="genre" value="${esc(m.genre)}" required></label><label>Título<input name="title" value="${esc(m.title)}" required></label>
+      <label>BPM mínimo<input name="bpmMin" type="number" value="${m.bpmMin||''}" required></label><label>BPM máximo<input name="bpmMax" type="number" value="${m.bpmMax||''}"></label><label class="full">Formato<input name="formato" value="${esc(m.formato)}"></label>
+      <div class="full hint">Se renombra el archivo en el bucket. Las estadísticas anteriores quedan con el nombre viejo.</div><div class="err full" id="xe"></div><div class="row full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn dark">Guardar</button></div></form>`);
+    md.querySelector('#xf').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.bpmMax=d.bpmMax||d.bpmMin;md.querySelector('#xe').textContent='Guardando…';
+      try{await api('mixes.update',{key:m.key,data:d});md.remove();toast('Mezcla actualizada');VIEWS.mezclas()}catch(err){md.querySelector('#xe').textContent=err.message}}}
+}catch(e){toast(e.message)}}
+
+/* ---------- notificaciones ---------- */
+VIEWS.notificaciones=async()=>{loading('Notificaciones');try{const [n,m]=await Promise.all([api('notis.list'),cache.mixes?Promise.resolve(cache.mixes):api('mixes.list')]);cache.notis=n.notis;cache.mixes=m}catch(e){return fail('Notificaciones',e)}
+  main().innerHTML=`<h1>Notificaciones</h1><p class="lead">Llegan como notificación al celular de los usuarios activos que las aceptaron, y se quedan en la pantalla de Notificaciones de la app.</p>
+  <div class="grid two"><div class="card"><b>Nueva notificación</b><form id="nf" class="form" style="margin-top:12px;grid-template-columns:1fr">
+    <label>Título<input name="title" maxlength="60" placeholder="Nuevo lanzamiento 🔥" required></label>
+    <label>Mensaje<textarea name="body" rows="3" maxlength="180" placeholder="Juliana · 80–170 BPM ya está disponible. ¡Dale play!"></textarea></label>
+    <label>Al tocarla abre <small>opcional</small><select name="track"><option value="">La app (inicio)</option>${cache.mixes.mixes.map(m=>`<option value="${esc(m.title)}">${esc(m.title)} · ${esc(m.genre)}</option>`).join('')}</select></label>
+    <div class="err" id="ne"></div><div><button class="btn pink"><span class="ms">send</span>Enviar a todos</button></div></form></div>
+  <div class="card"><b>Enviadas</b>${cache.notis.length?cache.notis.map(n=>`<div style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><div style="flex:1"><b>${esc(n.title)}</b> <span class="muted">· ${fmtDT(n.at)}</span><div class="muted">${esc(n.body)}</div>${n.track?`<div class="hint">Abre: ${esc(n.track)}</div>`:''}</div><button class="btn sm ghost danger" data-nd="${esc(n.id)}" title="Quitar de la app"><span class="ms">delete</span></button></div>`).join(''):'<div class="muted" style="margin-top:10px">Aún no se han enviado.</div>'}</div></div>`;
+  $('#nf').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+    if(!await confirmBox('Enviar notificación','Se manda ahora a todos los usuarios activos con notificaciones activadas.','Enviar'))return;$('#ne').textContent='Enviando…';
+    try{const r=await api('notis.send',d);toast(`Enviada a ${r.sent} teléfono(s)`);VIEWS.notificaciones()}catch(err){$('#ne').textContent=err.message}};
+  main().querySelectorAll('[data-nd]').forEach(b=>b.onclick=async()=>{if(!await confirmBox('Quitar notificación','Deja de aparecer en la pantalla de Notificaciones de la app. A quien ya le llegó al celular no se le borra.','Quitar'))return;
+    try{await api('notis.delete',{id:b.dataset.nd});toast('Quitada');VIEWS.notificaciones()}catch(e){toast(e.message)}})};
+
+/* ---------- estadísticas ---------- */
+let month='';
+VIEWS.estadisticas=async()=>{loading('Estadísticas');let s;try{s=await api('stats',{month})}catch(e){return fail('Estadísticas',e)}month=s.month;
+  const mName=m=>new Date(m+'-15').toLocaleDateString('es-MX',{month:'long',year:'numeric'});
+  main().innerHTML=`<h1>Estadísticas</h1><p class="lead">Una reproducción cuenta cuando alguien escucha al menos 30 segundos de una mezcla.</p>
+  <div class="bar"><select id="ms" style="width:auto">${s.months.map(m=>`<option value="${m}" ${m===s.month?'selected':''}>${mName(m)}</option>`).join('')}</select></div>
+  <div class="grid kpis" style="margin-bottom:16px"><div class="card kpi"><div class="n">${s.plays}</div><div class="l">Reproducciones</div></div><div class="card kpi"><div class="n">${hrs(s.secs)}</div><div class="l">Tiempo escuchado</div></div><div class="card kpi"><div class="n">${s.listeners}</div><div class="l">Usuarios que escucharon</div></div><div class="card kpi"><div class="n">${s.listeners?hrs(s.secs/s.listeners):'—'}</div><div class="l">Promedio por usuario</div></div></div>
+  <h3>Mezclas más escuchadas</h3><div class="tbl" style="margin-bottom:18px"><table><thead><tr><th>Mezcla</th><th>Género</th><th class="num">Reproducciones</th><th class="num">Tiempo</th><th class="num">Usuarios</th></tr></thead><tbody>
+  ${s.tracks.length?s.tracks.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${esc(t.genre)}</td><td class="num">${t.plays}</td><td class="num">${hrs(t.secs)}</td><td class="num">${t.listeners}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">Sin reproducciones este mes.</td></tr>'}</tbody></table></div>
+  <h3>Por usuario</h3><div class="tbl" style="margin-bottom:18px"><table><thead><tr><th>Usuario</th><th class="num">Reproducciones</th><th class="num">Tiempo</th><th>Última vez</th></tr></thead><tbody>
+  ${s.users.length?s.users.map(u=>`<tr><td><b>${esc(u.name)}</b><div class="sub">${esc(u.email)}</div></td><td class="num">${u.plays}</td><td class="num">${hrs(u.secs)}</td><td>${fmtDT(u.last)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Sin datos.</td></tr>'}</tbody></table></div>
+  <h3>Por día</h3><div class="tbl"><table><thead><tr><th>Día</th><th class="num">Reproducciones</th><th class="num">Tiempo</th></tr></thead><tbody>
+  ${s.days.length?s.days.slice().reverse().map(d=>`<tr><td>${new Date(s.month+'-'+d.day+'T12:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'})}</td><td class="num">${d.plays}</td><td class="num">${hrs(d.secs)}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">Sin datos.</td></tr>'}</tbody></table></div>`;
+  $('#ms').onchange=e=>{month=e.target.value;VIEWS.estadisticas()}};
+
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TOKEN&&t&&t!==tab&&VIEWS[t]){tab=t;renderApp()}});
+TOKEN?renderApp():renderLogin();
+</script>
+</body>
+</html>
