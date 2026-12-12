@@ -9,16 +9,25 @@ const LINK_HOURS = 6;
 const decode = (s) =>
   s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 
-// "mezclas/salsa/CREO EN MI - 136 - 140 BPM.mp3" → { genre: "salsa", title: "CREO EN MI", bpmMin: 136, bpmMax: 140 }
+// Formato de nombre: "GÉNERO - TÍTULO - 128-136 - FORMATO.mp3" (el formato es opcional).
+// También acepta el formato anterior "TÍTULO - 136 - 140 BPM.mp3", tomando el género de la carpeta.
+const NEW = /^(.+?)\s+-\s+(.+?)\s+-\s+(\d{2,3})(?:\s*-\s*(\d{2,3}))?(?:\s*BPM)?(?:\s+-\s+(.+))?$/i;
+const OLD = /^(.*?)\s*-\s*(\d{2,3})(?:\s*-\s*(\d{2,3}))?\s*BPM$/i;
+const bpms = (a, b) => { a = +a; b = b ? +b : a; return { bpmMin: Math.min(a, b), bpmMax: Math.max(a, b) }; };
+
 export function parseKey(key) {
   const parts = key.split("/");
   const file = parts.pop();
-  const genre = parts.length ? parts[parts.length - 1] : "Mezclas";
+  const folder = parts.length ? parts[parts.length - 1] : "Mezclas";
   const name = file.replace(AUDIO, "").trim();
-  const m = name.match(/^(.*?)\s*-\s*(\d{2,3})(?:\s*-\s*(\d{2,3}))?\s*BPM$/i);
-  if (!m) return { genre, title: name, bpmMin: null, bpmMax: null };
-  const a = +m[2], b = m[3] ? +m[3] : a;
-  return { genre, title: m[1].trim() || name, bpmMin: Math.min(a, b), bpmMax: Math.max(a, b) };
+  const ext = (file.match(AUDIO) || [, ""])[1].toLowerCase();
+  let m = name.match(NEW);
+  if (m && !/^\d+$/.test(m[2].trim())) {
+    return { genre: m[1].trim(), title: m[2].trim(), ...bpms(m[3], m[4]), formato: (m[5] || "").trim(), ext };
+  }
+  m = name.match(OLD);
+  if (m) return { genre: folder, title: m[1].trim() || name, ...bpms(m[2], m[3]), formato: "", ext };
+  return { genre: folder, title: name, bpmMin: null, bpmMax: null, formato: "", ext };
 }
 
 export default async function handler(req, res) {

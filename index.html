@@ -401,7 +401,7 @@ function ingest(tracks){
   const gs=[];
   tracks.forEach((t,i)=>{const gid='r_'+t.genre.toLowerCase().replace(/[^a-z0-9]+/g,'-');
     if(!gs.find(g=>g.id===gid))gs.push({id:gid,name:cap(t.genre)+' · mezclas reales',style:'real',real:true});
-    const s={id:'r'+i,real:true,url:t.url,title:t.title,artist:'Mezcla',genre:gid,genreName:cap(t.genre),style:'real',
+    const s={id:'r'+i,real:true,url:t.url,title:t.title,artist:t.formato||'Mezcla',genre:gid,genreName:cap(t.genre),style:'real',
       bpm:t.bpmMin||128,bpmMax:t.bpmMax||t.bpmMin||128,cover:false,plays:100000-i,date:Date.now()+1e6-i,dur:0};
     SONGS.push(s);const m=new Audio();m.preload='metadata';m.onloadedmetadata=()=>{s.dur=m.duration};m.src=t.url});
   GENRES.unshift(...gs);REAL.n=tracks.length}

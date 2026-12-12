@@ -23,4 +23,5 @@ Variables de entorno en Vercel (proyecto **fitmix** → Settings → Environment
 | `R2_SECRET_ACCESS_KEY` | Secret Access Key del token de R2 (secreto) |
 | `FITMIX_CODE` | Código de acceso que se comparte con quien prueba la app |
 
-Nombres de archivo: `carpeta-de-genero/TÍTULO - 136 - 140 BPM.mp3`. La carpeta se usa como género y el primer BPM como tempo original.
+Nombres de archivo: `GÉNERO - TÍTULO - 128-136 - FORMATO.mp3` (el formato es opcional). El primer BPM se usa como tempo original.
+También se acepta el formato anterior `carpeta-de-genero/TÍTULO - 136 - 140 BPM.mp3`.
