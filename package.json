@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "aws4fetch": "1.0.20"
+    "aws4fetch": "1.0.20",
+    "web-push": "3.6.7"
   }
 }

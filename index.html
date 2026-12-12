@@ -369,6 +369,7 @@ V.profile=()=>`<div class="top"><button class="ib" data-back><span class="ms">ar
   ${FIELDS.map(([k,l])=>`<button class="fld" data-edit="${k}"><small>${l}</small>${k==='pass'?'••••••••••':esc(store.user[k])}<span class="ms">edit</span></button>`).join('')}
   <button class="fld" data-wip="Suscripción"><small>Suscripción</small>Standard<span class="ms">chevron_right</span></button>
   <button class="fld" data-wip="Método de pago"><small>Método de pago</small>Mastercard 3344<span class="ms">chevron_right</span></button>
+  <div class="off">Notificaciones: <b>${pushState()}</b><button class="btn dark" style="padding:8px 14px" data-push>${pushState()==='Activadas'?'Probar de nuevo':'Activar'}</button></div>
   <div class="off">Modo offline: <b>${store.offline?'ON':'OFF'}</b><button class="sw ${store.offline?'on':''}" data-offline aria-label="Modo offline"></button></div>
   <button class="lk pink" data-logout>Cerrar sesión →</button><button class="lk" data-page="Términos y condiciones">Términos y condiciones</button><button class="lk" data-page="Eliminar cuenta">Eliminar cuenta</button>
   <div class="logo" style="font-size:24px;margin:10px 0 20px">FitMix</div></div>${navbar()}`;
@@ -425,6 +426,28 @@ function askCode(){const el=overlay(`<h3>Código de acceso</h3><div class="sub" 
   el.querySelector('[data-ok]').onclick=go;el.querySelector('#cc').onkeydown=e=>{if(e.key==='Enter')go()}}
 try{const c=localStorage.getItem('fitmix-code');if(c)loadReal(c,true)}catch(e){}
 
+/* ---------- notificaciones push ---------- */
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const pushState=()=>!pushOK()?'No disponibles':Notification.permission==='granted'?'Activadas':Notification.permission==='denied'?'Bloqueadas':'Desactivadas';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('sw',e));
+const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+function enablePush(){
+  if(!pushOK()){const ios=/iPhone|iPad/.test(navigator.userAgent);
+    return toast(ios?'Abre FitMix desde el ícono de tu pantalla de inicio (iOS 16.4 o más nuevo)':'Este navegador no soporta notificaciones')}
+  if(Notification.permission==='denied')return toast('Las bloqueaste. Actívalas en Ajustes → Notificaciones → FitMix');
+  let code='';try{code=localStorage.getItem('fitmix-code')||''}catch(e){}
+  if(!code)return askCode();
+  Notification.requestPermission().then(async p=>{render();
+    if(p!=='granted')return toast('No se activaron las notificaciones');
+    try{const reg=await navigator.serviceWorker.ready;
+      const {publicKey}=await (await fetch('/api/push')).json();
+      let sub=await reg.pushManager.getSubscription();
+      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(publicKey)});
+      const r=await fetch('/api/push',{method:'POST',headers:{'content-type':'application/json','x-fitmix-code':code.trim()},body:JSON.stringify(sub)});
+      const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));
+      toast('Listo, notificaciones activadas')}
+    catch(e){toast('No se pudo activar: '+e.message)}})}
+
 /* ---------- eventos ---------- */
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if('login' in d){stack=[];go('home')}
@@ -447,6 +470,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
   else if(d.edit)editField(d.edit);
   else if(d.wip)go('wip',d.wip);
   else if(d.page)go('page',d.page);
+  else if('push' in d)enablePush();
   else if('offline' in d){store.offline=!store.offline;save();render()}
   else if('logout' in d){const el=overlay(`<h3>¿Seguro que quieres salir?</h3><div class="sub">Tendrás que iniciar sesión de nuevo.</div><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn dark" data-y>Sí, salir</button></div>`,'modal');
     el.querySelector('[data-x]').onclick=()=>closeOverlay();el.querySelector('[data-y]').onclick=()=>{aPause();au.removeAttribute('src');A.song=null;stack=[];go('login')}}
