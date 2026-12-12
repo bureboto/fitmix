@@ -277,7 +277,7 @@ function mediaSession(s){if(!('mediaSession' in navigator))return;try{navigator.
 const app=document.getElementById('app');let stack=[];
 function go(name,arg,replace){if(replace)stack.pop();stack.push({name,arg});render()}
 function back(){if(stack.length>1){stack.pop();render()}}
-function navbar(active){return `<nav class="nav">${[['home','queue_music'],['player','play_circle'],['search','search'],['notis','notification_important']].map(([k,ic])=>`<button data-nav="${k}" class="${active===k?'on':''}" aria-label="${k}"><span class="ms">${ic}</span></button>`).join('')}</nav>`}
+function navbar(active){return `<nav class="nav">${[['home','queue_music'],['player','play_circle'],['search','search'],['notis','notification_important']].map(([k,ic])=>`<button data-nav="${k}" class="${active===k?'on':''}" aria-label="${k}" style="position:relative"><span class="ms">${ic}</span>${k==='notis'&&unreadPushed()?'<i style="position:absolute;top:6px;right:calc(50% - 16px);width:9px;height:9px;border-radius:50%;background:#ff3d8b"></i>':''}</button>`).join('')}</nav>`}
 function render(){closeOverlay(true);const top=stack[stack.length-1];app.innerHTML=`<div class="view">${V[top.name](top.arg)}</div>`;after[top.name]&&after[top.name](top.arg)}
 function playSong(id,list){load(id,list);go('player')}
 
@@ -359,7 +359,19 @@ function refreshPlayer(){const top=stack[stack.length-1];if(top.name==='player')
 /* Notificaciones */
 const NOTIS=[...SONGS].sort((a,b)=>b.date-a.date).slice(0,9).map((s,i)=>({id:'n'+i,kind:i%3===1?'Nueva canción':'Nuevo álbum',song:s.id,text:s.title}))
  .concat([{id:'nx1',kind:'Tu resumen semanal',text:'Corriste 3 h con FitMix'},{id:'nx2',kind:'Tip',text:'Sube el BPM para tus sprints'}]);
-V.notis=()=>`<h2>Notificaciones</h2><div class="body">${NOTIS.map(n=>{const s=n.song&&byId(n.song);
+const PUSHED=[];
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'ahora':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`};
+const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const songFor=n=>{if(!n.track)return null;const t=norm(n.track);const s=SONGS.find(s=>s.real&&norm(s.title)===t)||SONGS.find(s=>s.real&&norm(s.title).includes(t));return s&&s.id};
+const allNotis=()=>PUSHED.length?PUSHED.map(n=>({id:'p'+n.id,kind:n.title+' · '+ago(n.at),text:n.body,song:songFor(n)})):NOTIS;
+const unreadPushed=()=>PUSHED.some(n=>!store.read.includes('p'+n.id));
+async function loadNotis(){let code='';try{code=localStorage.getItem('fitmix-code')||''}catch(e){}if(!code)return;
+  try{const r=await fetch('/api/push?notis=1',{headers:{'x-fitmix-code':code.trim()}});if(!r.ok)return;const j=await r.json();
+    const had=PUSHED.map(n=>n.id).join();PUSHED.splice(0,PUSHED.length,...j.notis);
+    try{localStorage.setItem('fitmix-notis',JSON.stringify(PUSHED))}catch(e){}
+    if(had!==PUSHED.map(n=>n.id).join()&&stack.length)render()}catch(e){}}
+try{PUSHED.push(...JSON.parse(localStorage.getItem('fitmix-notis')||'[]'))}catch(e){}
+V.notis=()=>`<h2>Notificaciones</h2><div class="body">${allNotis().map(n=>{const s=n.song&&byId(n.song);
   return `<button class="nt ${store.read.includes(n.id)?'':'unread'}" data-noti="${n.id}">${s?cover(s):'<div class="cv none" style="width:48px;height:48px"><span class="ms">insights</span></div>'}<div class="tx"><small>${n.kind}</small>${esc(n.text)}</div>${s?'<span class="ms">arrow_forward</span>':''}</button>`}).join('')}</div>${navbar('notis')}`;
 
 /* Perfil */
@@ -416,7 +428,7 @@ async function loadReal(code,quiet){
   try{const r=await fetch('/api/tracks',{headers:{'x-fitmix-code':code.trim()}});const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||('Error '+r.status));
     if(!j.tracks.length)throw new Error('El bucket no tiene canciones todavía');
-    ingest(j.tracks);try{localStorage.setItem('fitmix-code',code)}catch(e){}
+    ingest(j.tracks);try{localStorage.setItem('fitmix-code',code)}catch(e){}loadNotis();
     const top=stack[stack.length-1];if(top&&top.name==='home')render();if(!quiet)toast(j.tracks.length+' mezcla(s) cargada(s)');return true}
   catch(e){REAL.err=e.message;if(!quiet)toast(e.message);return false}}
 function askCode(){const el=overlay(`<h3>Código de acceso</h3><div class="sub" style="margin-bottom:10px">Para escuchar las mezclas reales del catálogo.</div><input id="cc" type="password" placeholder="Código" autocomplete="off"><div class="sub" id="ce"></div><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn dark" data-ok>Entrar</button></div>`,'modal');
@@ -425,6 +437,8 @@ function askCode(){const el=overlay(`<h3>Código de acceso</h3><div class="sub" 
     const ok=await loadReal(v,true);if(ok){closeOverlay();toast(REAL.n+' mezcla(s) cargada(s)')}else el.querySelector('#ce').textContent=REAL.err||'No se pudo conectar.'};
   el.querySelector('[data-ok]').onclick=go;el.querySelector('#cc').onkeydown=e=>{if(e.key==='Enter')go()}}
 try{const c=localStorage.getItem('fitmix-code');if(c)loadReal(c,true)}catch(e){}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='push')loadNotis()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadNotis()});
 
 /* ---------- notificaciones push ---------- */
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -451,7 +465,7 @@ function enablePush(){
 /* ---------- eventos ---------- */
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if('login' in d){stack=[];go('home')}
-  else if(d.nav){if(d.nav==='search')openSearch();else if(d.nav==='home'){stack=[];chip='todos';go('home')}else go(d.nav)}
+  else if(d.nav){if(d.nav==='search')openSearch();else if(d.nav==='home'){stack=[];chip='todos';go('home')}else{if(d.nav==='notis')loadNotis();go(d.nav)}}
   else if(d.go)go(d.go);
   else if('back' in d)back();
   else if(d.chip){chip=d.chip;render()}
@@ -465,7 +479,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
   else if('bpmreset' in d){const r=document.getElementById('bpm');setBpm(Math.max(80,Math.min(175,A.song.bpm)));r.value=A.bpm;r.oninput()}
   else if('fav' in d){const id=A.song.id,i=store.fav.indexOf(id);if(i<0)store.fav.unshift(id);else store.fav.splice(i,1);save();render();toast(i<0?'Agregada a favoritos':'Quitada de favoritos')}
   else if('addpl' in d)addToPlaylist();
-  else if(d.noti){if(!store.read.includes(d.noti))store.read.push(d.noti);save();const n=NOTIS.find(x=>x.id===d.noti);if(n.song)playSong(n.song);else render()}
+  else if(d.noti){if(!store.read.includes(d.noti))store.read.push(d.noti);save();const n=allNotis().find(x=>x.id===d.noti);if(n.song)playSong(n.song);else render()}
   else if('connect' in d)askCode();
   else if(d.edit)editField(d.edit);
   else if(d.wip)go('wip',d.wip);

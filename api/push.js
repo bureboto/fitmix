@@ -2,7 +2,8 @@
 // Las suscripciones se guardan en el bucket de R2 bajo _push/<hash>.json.
 //   GET  /api/push                       → { publicKey }
 //   POST /api/push  (x-fitmix-code)      → guarda la suscripción del teléfono
-//   GET  /api/push?send=1&key=ADMIN&title=..&body=..&url=..  → envía a todos
+//   GET  /api/push?send=1&key=ADMIN&title=..&body=..&url=..&track=..  → la guarda y la envía a todos (silent=1: sólo la guarda)
+//   GET  /api/push?notis=1 (x-fitmix-code) → últimas 30 notificaciones enviadas
 // Variables: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, PUSH_ADMIN_KEY, más las de R2 y FITMIX_CODE.
 import { AwsClient } from "aws4fetch";
 import webpush from "web-push";
@@ -37,11 +38,27 @@ export default async function handler(req, res) {
   }
 
   const q = req.query || {};
+  if (q.notis) {
+    if ((req.headers["x-fitmix-code"] || "").trim() !== (env.FITMIX_CODE || "").trim()) return res.status(401).json({ error: "Código incorrecto" });
+    const r = await c.fetch(base() + "?list-type=2&max-keys=30&prefix=_notis/");
+    const xml = await r.text();
+    if (!r.ok) return res.status(502).json({ error: "No se pudieron leer las notificaciones (" + r.status + ")" });
+    const keys = [...xml.matchAll(/<Key>([^<]+)<\/Key>/g)].map((m) => m[1]);
+    const notis = (await Promise.all(keys.map(async (k) => { try { return await (await c.fetch(objUrl(k))).json(); } catch { return null; } }))).filter(Boolean);
+    return res.json({ notis });
+  }
   if (!q.send) return res.json({ publicKey: env.VAPID_PUBLIC_KEY });
   if (!env.PUSH_ADMIN_KEY || q.key !== env.PUSH_ADMIN_KEY) return res.status(401).json({ error: "No autorizado" });
 
   webpush.setVapidDetails("https://fitmix-five.vercel.app", env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
-  const payload = JSON.stringify({ title: q.title || "FitMix", body: q.body || "", url: q.url || "/" });
+  const now = Date.now();
+  const noti = { id: String(now), title: q.title || "FitMix", body: q.body || "", url: q.url || "/", track: q.track || "", at: new Date(now).toISOString() };
+  // Se guarda para que aparezca en la pantalla de Notificaciones. La clave invertida ordena de la más nueva a la más vieja.
+  const inv = String(9999999999999 - now).padStart(13, "0");
+  const saved = await c.fetch(objUrl(`_notis/${inv}.json`), { method: "PUT", body: JSON.stringify(noti), headers: { "content-type": "application/json" } });
+  if (!saved.ok) console.error("push: no se pudo guardar la notificación", saved.status);
+  if (q.silent) return res.json({ saved: saved.ok, sent: 0 });
+  const payload = JSON.stringify(noti);
   const keys = await listSubs(c);
   const out = { total: keys.length, sent: 0, removed: 0, failed: [] };
   for (const k of keys) {
