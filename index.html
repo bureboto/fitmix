@@ -202,7 +202,7 @@ const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%6
 const lenSec=(s,bpm)=>s.real?(s.dur||0)*s.bpm/(bpm||s.bpm):s.bars*4*60/(bpm||s.bpm);
 const durTxt=s=>s.real&&!s.dur?'Mezcla':fmt(lenSec(s));
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cover=(s,cls='',st='')=>s.cover?`<div class="cv ${cls}" style="${st}background:linear-gradient(135deg,hsl(${s.hue} 70% 55%),hsl(${(s.hue+60)%360} 60% 35%))">${esc(s.title[0])}</div>`:`<div class="cv none ${cls}" style="${st}"><span class="ms">music_note</span></div>`;
+const cover=(s,cls='',st='')=>s.img?`<div class="cv ${cls}" style="${st}background:#eee url('${esc(s.img)}') center/cover"></div>`:s.cover?`<div class="cv ${cls}" style="${st}background:linear-gradient(135deg,hsl(${s.hue} 70% 55%),hsl(${(s.hue+60)%360} 60% 35%))">${esc(s.title[0])}</div>`:`<div class="cv none ${cls}" style="${st}"><span class="ms">music_note</span></div>`;
 
 /* ---------- estado (se guarda en este navegador) ---------- */
 const store={fav:[],pls:{'Mis favoritas para correr':[]},recent:[],user:{name:'Nurit Sonato',user:'@NuritSonato',mail:'nuritsonato@gmail.com',pass:'fitmix123'},offline:true,read:[]};
@@ -282,22 +282,39 @@ function render(){closeOverlay(true);const top=stack[stack.length-1];app.innerHT
 function playSong(id,list){load(id,list);go('player')}
 
 const V={},after={};
+/* ---------- sesión ---------- */
+let LOGIN_MSG='';
+const DEVICE=(()=>{try{let d=localStorage.getItem('fitmix-device');if(!d){d=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));localStorage.setItem('fitmix-device',d)}return d}catch(e){return 'nodev'}})();
+let SESSION=null;try{SESSION=JSON.parse(localStorage.getItem('fitmix-session')||'null')}catch(e){}
+function setSession(x){SESSION=x;try{x?localStorage.setItem('fitmix-session',JSON.stringify(x)):localStorage.removeItem('fitmix-session')}catch(e){}
+  if(x&&x.user){store.user.name=x.user.name;store.user.mail=x.user.email;save()}}
+const authH=()=>SESSION?{authorization:'Bearer '+SESSION.token}:{};
+function forceLogout(msg){try{statFlush()}catch(e){}aPause();au.removeAttribute('src');A.song=null;setSession(null);LOGIN_MSG=msg||'';stack=[];go('login')}
+async function checkMe(){if(!SESSION)return;try{const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json',...authH()},body:JSON.stringify({action:'me'})});
+  const j=await r.json().catch(()=>({}));if(r.status===401||r.status===403)return forceLogout(j.error);if(r.ok){SESSION.user=j.user;setSession(SESSION)}}catch(e){}}
 /* Login */
 V.login=()=>`<div class="login body">
   <div class="logo">FitMix</div>
-  <input class="inp" placeholder="Correo / Usuario"><input class="inp" type="password" placeholder="Contraseña">
-  <button class="btn dark" data-login>Iniciar →</button>
-  <div class="dis" title="No disponible en el prototipo">Olvidé mi contraseña</div><div class="hr"></div>
-  <div class="dis" style="color:#111;cursor:default">Iniciar sesión con</div>
-  <button class="btn" data-login>Gmail</button><button class="btn" data-login>Facebook</button>
-  <div style="flex:1"></div><div class="dis">Términos y condiciones</div><div class="dis" style="margin-bottom:24px">Ayuda</div></div>`;
+  <form id="lf" style="display:contents"><input class="inp" id="lmail" type="email" autocomplete="username" placeholder="Correo" required><input class="inp" id="lpass" type="password" autocomplete="current-password" placeholder="Contraseña" required>
+  <div class="sub" id="lerr" style="text-align:center;color:#d93636;margin:-10px 0 12px;min-height:16px">${esc(LOGIN_MSG)}</div>
+  <button class="btn dark" id="lbtn">Iniciar →</button></form>
+  <div class="dis" style="cursor:default;color:#888">¿Olvidaste tu contraseña? Pide una nueva a FitMix.</div>
+  <div style="flex:1"></div><div class="dis" style="margin-bottom:24px;cursor:default;color:#888">Tu cuenta solo puede estar abierta en un dispositivo a la vez.</div></div>`;
+after.login=()=>{const f=document.getElementById('lf');f.onsubmit=async e=>{e.preventDefault();const er=document.getElementById('lerr'),b=document.getElementById('lbtn');
+  er.textContent='';b.disabled=true;b.textContent='Entrando…';
+  try{const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'login',email:document.getElementById('lmail').value,password:document.getElementById('lpass').value,device:DEVICE})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'No se pudo iniciar sesión');
+    setSession({token:j.token,user:j.user});LOGIN_MSG='';stack=[];go('home');loadReal()}
+  catch(err){er.textContent=err.message;b.disabled=false;b.textContent='Iniciar →'}}};
 
 /* Home */
 let chip='todos';
-V.home=()=>{const nw=[...SONGS].sort((a,b)=>b.date-a.date)[0];
+V.home=()=>{const nw=[...SONGS].sort((a,b)=>b.date-a.date)[0]||{};
   const chips=[['todos','Todos'],['fav','Favoritos'],['pl','Playlist'],['rec','Recientes']];
   let content;
-  if(chip==='todos')content=(REAL.n?'':`<button class="feat" data-connect style="width:calc(100% - 44px);text-align:left;margin-bottom:4px;background:#111;color:#fff"><div class="i"><b>Escuchar mezclas reales</b><div class="sub" style="color:#bbb">Ingresa tu código de acceso</div></div><span class="ms" style="font-size:32px">library_music</span></button>`)+`<button class="feat" data-play="${nw.id}" style="width:calc(100% - 44px);text-align:left">
+  if(chip==='todos'&&!REAL.at)content=`<div class="feat" style="width:calc(100% - 44px);display:block;background:${REAL.err?'#111':'#f3f3f5'};color:${REAL.err?'#fff':'#111'}"><div class="i"><b>${REAL.err?'No se pudieron cargar las mezclas':'Cargando mezclas…'}</b><div class="sub" style="color:${REAL.err?'#bbb':'#888'}">${esc(REAL.err||'Un momento')}</div>${REAL.err?'<button class="btn" data-connect style="margin-top:10px;background:#fff;color:#111">Reintentar</button>':''}</div></div>`;
+  else if(chip==='todos'&&!SONGS.length)content=`<div class="empty">Aún no hay mezclas. Pronto habrá nuevas.</div>`;
+  else if(chip==='todos')content=(SESSION&&SESSION.user&&SESSION.user.mustChange&&!store.pwHint?`<div class="feat" style="width:calc(100% - 44px);display:block;background:#fff4f8;margin-bottom:4px"><div class="i"><b>Te recomendamos cambiar tu contraseña</b><div class="sub">Sigues usando la que te dio FitMix.</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn dark" data-edit="pass">Cambiar</button><button class="btn" data-pwhint>Ahora no</button></div></div></div>`:'')+`<button class="feat" data-play="${nw.id}" style="width:calc(100% - 44px);text-align:left">
       <div class="v">Nuevo</div><div class="i"><b>${esc(nw.title)}</b><div class="sub">${esc(nw.artist)} · ${durTxt(nw)}</div><span class="play"><span class="ms">play_circle</span>Reproducir</span></div>${cover(nw,'','width:118px;height:118px;font-size:40px;')}</button>`+
     GENRES.map(g=>`<div class="sec"><b>${esc(g.name)}</b>${songsOf(g.id).length>1?`<button data-genre="${g.id}">Ver todos</button>`:''}</div><div class="row" data-row="${g.id}"></div>`).join('');
   else{const ids=chip==='fav'?store.fav:chip==='rec'?store.recent:[...new Set(Object.values(store.pls).flat())];
@@ -365,8 +382,8 @@ const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().tr
 const songFor=n=>{if(!n.track)return null;const t=norm(n.track);const s=SONGS.find(s=>s.real&&norm(s.title)===t)||SONGS.find(s=>s.real&&norm(s.title).includes(t));return s&&s.id};
 const allNotis=()=>PUSHED.length?PUSHED.map(n=>({id:'p'+n.id,kind:n.title+' · '+ago(n.at),text:n.body,song:songFor(n)})):NOTIS;
 const unreadPushed=()=>PUSHED.some(n=>!store.read.includes('p'+n.id));
-async function loadNotis(){let code='';try{code=localStorage.getItem('fitmix-code')||''}catch(e){}if(!code)return;
-  try{const r=await fetch('/api/push?notis=1',{headers:{'x-fitmix-code':code.trim()}});if(!r.ok)return;const j=await r.json();
+async function loadNotis(){if(!SESSION)return;
+  try{const r=await fetch('/api/push?notis=1',{headers:authH()});if(!r.ok)return;const j=await r.json();
     const had=PUSHED.map(n=>n.id).join();PUSHED.splice(0,PUSHED.length,...j.notis);
     try{localStorage.setItem('fitmix-notis',JSON.stringify(PUSHED))}catch(e){}
     if(had!==PUSHED.map(n=>n.id).join()&&stack.length)render()}catch(e){}}
@@ -375,11 +392,11 @@ V.notis=()=>`<h2>Notificaciones</h2><div class="body">${allNotis().map(n=>{const
   return `<button class="nt ${store.read.includes(n.id)?'':'unread'}" data-noti="${n.id}">${s?cover(s):'<div class="cv none" style="width:48px;height:48px"><span class="ms">insights</span></div>'}<div class="tx"><small>${n.kind}</small>${esc(n.text)}</div>${s?'<span class="ms">arrow_forward</span>':''}</button>`}).join('')}</div>${navbar('notis')}`;
 
 /* Perfil */
-const FIELDS=[['name','Nombre'],['user','Usuario'],['mail','Correo'],['pass','Contraseña']];
+const FIELDS=[['name','Nombre'],['mail','Correo'],['pass','Contraseña']];
 V.profile=()=>`<div class="top"><button class="ib" data-back><span class="ms">arrow_back</span></button></div><div class="body pf" style="margin-top:-46px">
   <div class="avatar">${esc(store.user.name[0])}</div>
-  ${FIELDS.map(([k,l])=>`<button class="fld" data-edit="${k}"><small>${l}</small>${k==='pass'?'••••••••••':esc(store.user[k])}<span class="ms">edit</span></button>`).join('')}
-  <button class="fld" data-wip="Suscripción"><small>Suscripción</small>Standard<span class="ms">chevron_right</span></button>
+  ${FIELDS.map(([k,l])=>`<button class="fld" data-edit="${k}"><small>${l}</small>${k==='pass'?'••••••••••':esc(store.user[k])}${k==='mail'?'':'<span class="ms">edit</span>'}</button>`).join('')}
+  <div class="fld"><small>Membresía</small>${SESSION&&SESSION.user?(SESSION.user.status==='active'?'Activa':'Suspendida')+(SESSION.user.expires?' · vence '+new Date(SESSION.user.expires+'T12:00').toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):''):'—'}</div>
   <button class="fld" data-wip="Método de pago"><small>Método de pago</small>Mastercard 3344<span class="ms">chevron_right</span></button>
   <div class="off">Notificaciones: <b>${pushState()}</b><button class="btn dark" style="padding:8px 14px" data-push>${pushState()==='Activadas'?'Probar de nuevo':'Activar'}</button></div>
   <div class="off">Modo offline: <b>${store.offline?'ON':'OFF'}</b><button class="sw ${store.offline?'on':''}" data-offline aria-label="Modo offline"></button></div>
@@ -399,13 +416,21 @@ function openSearch(){const el=overlay(`<div class="grab" id="gr" title="Cerrar"
   const draw=()=>{const t=q.value.trim().toLowerCase();const res=SONGS.filter(s=>!t||(s.title+' '+s.artist).toLowerCase().includes(t)).sort((a,b)=>b.plays-a.plays).slice(0,30);
     l.textContent=t?`${res.length} resultado${res.length===1?'':'s'}`:'Más reproducidas';r.innerHTML=res.length?res.map(s=>liHTML(s,res.map(x=>x.id))).join(''):'<div class="empty">Sin resultados</div>'};
   q.oninput=draw;draw();el.querySelector('#gr').onclick=()=>closeOverlay();setTimeout(()=>q.focus(),320)}
-function editField(k){const l=FIELDS.find(f=>f[0]===k)[1];const el=overlay(`<h3>Editar ${l.toLowerCase()}</h3><input id="ef" type="${k==='pass'?'password':k==='mail'?'email':'text'}" value="${k==='pass'?'':esc(store.user[k])}" placeholder="${k==='pass'?'Nueva contraseña':''}">${k==='pass'?'<input id="ef2" type="password" placeholder="Confirmar contraseña">':''}<div class="sub" id="ee"></div><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn dark" data-ok>Guardar</button></div>`,'modal');
+function editField(k){if(k==='mail')return toast('Para cambiar tu correo, contacta a FitMix');if(k==='pass')return changePass();const l=FIELDS.find(f=>f[0]===k)[1];const el=overlay(`<h3>Editar ${l.toLowerCase()}</h3><input id="ef" type="${k==='pass'?'password':k==='mail'?'email':'text'}" value="${k==='pass'?'':esc(store.user[k])}" placeholder="${k==='pass'?'Nueva contraseña':''}">${k==='pass'?'<input id="ef2" type="password" placeholder="Confirmar contraseña">':''}<div class="sub" id="ee"></div><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn dark" data-ok>Guardar</button></div>`,'modal');
   setTimeout(()=>el.querySelector('#ef').focus(),220);el.querySelector('[data-x]').onclick=()=>closeOverlay();
   el.querySelector('[data-ok]').onclick=()=>{let v=el.querySelector('#ef').value.trim();const er=el.querySelector('#ee');
     if(!v)return er.textContent='Este campo no puede ir vacío';
     if(k==='mail'&&!/^\S+@\S+\.\S+$/.test(v))return er.textContent='Correo no válido';
     if(k==='pass'&&v!==el.querySelector('#ef2').value)return er.textContent='Las contraseñas no coinciden';
     if(k==='user'&&v[0]!=='@')v='@'+v;store.user[k]=v;save();closeOverlay(true);render();toast('Guardado')}}
+function changePass(){const el=overlay(`<h3>Cambiar contraseña</h3><input id="p0" type="password" placeholder="Contraseña actual" autocomplete="current-password"><input id="p1" type="password" placeholder="Nueva contraseña (mín. 6)" autocomplete="new-password"><input id="p2" type="password" placeholder="Confirmar nueva contraseña" autocomplete="new-password"><div class="sub" id="pe"></div><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn dark" data-ok>Guardar</button></div>`,'modal');
+  setTimeout(()=>el.querySelector('#p0').focus(),220);el.querySelector('[data-x]').onclick=()=>closeOverlay();
+  el.querySelector('[data-ok]').onclick=async()=>{const v=id=>el.querySelector(id).value,er=el.querySelector('#pe');
+    if(v('#p1').length<6)return er.textContent='La nueva contraseña debe tener al menos 6 caracteres';
+    if(v('#p1')!==v('#p2'))return er.textContent='Las contraseñas no coinciden';er.textContent='Guardando…';
+    try{const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json',...authH()},body:JSON.stringify({action:'password',current:v('#p0'),next:v('#p1')})});
+      const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'No se pudo cambiar');SESSION.user=j.user;setSession(SESSION);closeOverlay(true);render();toast('Contraseña actualizada')}
+    catch(e){er.textContent=e.message}}}
 function addToPlaylist(){const id=A.song.id;const el=overlay(`<h3>Agregar a playlist</h3>${Object.keys(store.pls).map(n=>`<button class="btn" data-pl="${esc(n)}">${esc(n)}${store.pls[n].includes(id)?' ✓':''}</button>`).join('')}<input id="np" placeholder="Nueva playlist"><div class="acts"><button class="btn" data-x>Cerrar</button><button class="btn dark" data-new>Crear y agregar</button></div>`,'modal');
   el.querySelector('[data-x]').onclick=()=>closeOverlay();
   el.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{const l=store.pls[b.dataset.pl];if(!l.includes(id))l.push(id);save();closeOverlay();toast('Agregada a '+b.dataset.pl)});
@@ -414,29 +439,51 @@ function addToPlaylist(){const id=A.song.id;const el=overlay(`<h3>Agregar a play
 /* ---------- mezclas reales (R2) ---------- */
 const REAL={n:0};
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const hashId=k=>{let h=5381;for(let i=0;i<k.length;i++)h=(h*33^k.charCodeAt(i))>>>0;return 'r'+h.toString(36)};
 function ingest(tracks){
-  for(let i=SONGS.length-1;i>=0;i--)if(SONGS[i].real)SONGS.splice(i,1);
-  for(let i=GENRES.length-1;i>=0;i--)if(GENRES[i].real)GENRES.splice(i,1);
+  // Con mezclas reales, el catálogo de demostración desaparece.
+  for(let i=SONGS.length-1;i>=0;i--)SONGS.splice(i,1);
+  for(let i=GENRES.length-1;i>=0;i--)GENRES.splice(i,1);
   const gs=[];
   tracks.forEach((t,i)=>{const gid='r_'+t.genre.toLowerCase().replace(/[^a-z0-9]+/g,'-');
-    if(!gs.find(g=>g.id===gid))gs.push({id:gid,name:cap(t.genre)+' · mezclas reales',style:'real',real:true});
-    const s={id:'r'+i,real:true,url:t.url,title:t.title,artist:t.formato||'Mezcla',genre:gid,genreName:cap(t.genre),style:'real',
-      bpm:t.bpmMin||128,bpmMax:t.bpmMax||t.bpmMin||128,cover:false,plays:100000-i,date:Date.now()+1e6-i,dur:0};
-    SONGS.push(s);const m=new Audio();m.preload='metadata';m.onloadedmetadata=()=>{s.dur=m.duration};m.src=t.url});
-  GENRES.unshift(...gs);REAL.n=tracks.length}
-async function loadReal(code,quiet){
-  try{const r=await fetch('/api/tracks',{headers:{'x-fitmix-code':code.trim()}});const j=await r.json().catch(()=>({}));
+    if(!gs.find(g=>g.id===gid))gs.push({id:gid,name:cap(t.genre.toLowerCase()),style:'real',real:true});
+    const old=REAL.dur[t.key];
+    const s={id:hashId(t.key),key:t.key,real:true,url:t.url,img:t.cover||'',title:t.title,artist:t.formato?cap(t.formato.toLowerCase()):'Mezcla',genre:gid,genreName:cap(t.genre.toLowerCase()),style:'real',
+      bpm:t.bpmMin||128,bpmMax:t.bpmMax||t.bpmMin||128,cover:false,plays:100000-i,date:Date.parse(t.date)||Date.now()-i,dur:old||0};
+    SONGS.push(s);if(!old){const m=new Audio();m.preload='metadata';m.onloadedmetadata=()=>{s.dur=REAL.dur[t.key]=m.duration};m.src=t.url}});
+  GENRES.push(...gs);REAL.n=tracks.length;
+  // Favoritos, recientes y playlists sólo con mezclas que siguen existiendo.
+  const ok=new Set(SONGS.map(x=>x.id));store.fav=store.fav.filter(id=>ok.has(id));store.recent=store.recent.filter(id=>ok.has(id));
+  for(const k in store.pls)store.pls[k]=store.pls[k].filter(id=>ok.has(id));save();
+  // Si algo estaba sonando, actualiza su link firmado sin cortar la reproducción.
+  if(A.song&&A.song.real){const s=SONGS.find(x=>x.key===A.song.key);if(s){s.dur=A.song.dur;A.song=s}}}
+REAL.dur={};
+async function loadReal(){
+  if(!SESSION)return false;REAL.loading=true;
+  try{const r=await fetch('/api/tracks',{headers:authH()});const j=await r.json().catch(()=>({}));
+    if(r.status===401||r.status===403){forceLogout(j.error);return false}
     if(!r.ok)throw new Error(j.error||('Error '+r.status));
-    if(!j.tracks.length)throw new Error('El bucket no tiene canciones todavía');
-    ingest(j.tracks);try{localStorage.setItem('fitmix-code',code)}catch(e){}loadNotis();
-    const top=stack[stack.length-1];if(top&&top.name==='home')render();if(!quiet)toast(j.tracks.length+' mezcla(s) cargada(s)');return true}
-  catch(e){REAL.err=e.message;if(!quiet)toast(e.message);return false}}
-function askCode(){const el=overlay(`<h3>Código de acceso</h3><div class="sub" style="margin-bottom:10px">Para escuchar las mezclas reales del catálogo.</div><input id="cc" type="password" placeholder="Código" autocomplete="off"><div class="sub" id="ce"></div><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn dark" data-ok>Entrar</button></div>`,'modal');
-  setTimeout(()=>el.querySelector('#cc').focus(),220);el.querySelector('[data-x]').onclick=()=>closeOverlay();
-  const go=async()=>{const v=el.querySelector('#cc').value.trim();if(!v)return;el.querySelector('#ce').textContent='Cargando…';
-    const ok=await loadReal(v,true);if(ok){closeOverlay();toast(REAL.n+' mezcla(s) cargada(s)')}else el.querySelector('#ce').textContent=REAL.err||'No se pudo conectar.'};
-  el.querySelector('[data-ok]').onclick=go;el.querySelector('#cc').onkeydown=e=>{if(e.key==='Enter')go()}}
-try{const c=localStorage.getItem('fitmix-code');if(c)loadReal(c,true)}catch(e){}
+    REAL.err='';ingest(j.tracks);REAL.at=Date.now();loadNotis();
+    const top=stack[stack.length-1];if(top&&['home','genre','notis'].includes(top.name))render();return true}
+  catch(e){REAL.err=navigator.onLine===false?'Sin conexión a internet.':e.message;const top=stack[stack.length-1];if(top&&top.name==='home')render();return false}
+  finally{REAL.loading=false}}
+// Los links firmados duran 3 h: si falla la carga del audio, se piden nuevos y se retoma donde iba.
+au.addEventListener('error',async()=>{if(!A.song||!A.song.real||!SESSION||REAL.loading)return;if(Date.now()-(REAL.retry||0)<15000)return;REAL.retry=Date.now();
+  const t=au.currentTime,was=A.on,key=A.song.key;if(await loadReal()){const s=SONGS.find(x=>x.key===key);if(s){A.song=s;au.src=s.url;au.currentTime=t;if(was)aPlay()}}});
+setInterval(()=>{if(SESSION&&REAL.at&&Date.now()-REAL.at>2.5*3600e3&&au.paused)loadReal()},10*60e3);
+
+/* ---------- estadísticas de reproducción ---------- */
+// Cuenta segundos realmente escuchados; una reproducción se registra al pasar 30 s de la misma mezcla.
+const ST={key:'',secs:0,heard:0,counted:false,play:0};
+function statFlush(){if(!SESSION||!ST.key||(!ST.secs&&!ST.play))return;
+  const body=JSON.stringify({token:SESSION.token,key:ST.key,secs:ST.secs,play:ST.play});ST.secs=0;ST.play=0;
+  try{if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/stats',new Blob([body],{type:'text/plain'}))))fetch('/api/stats',{method:'POST',body,keepalive:true}).catch(()=>{})}catch(e){}}
+setInterval(()=>{if(!A.song||!A.song.real||au.paused)return;
+  if(ST.key!==A.song.key){statFlush();ST.key=A.song.key;ST.heard=0;ST.counted=false}
+  ST.secs++;ST.heard++;if(!ST.counted&&ST.heard>=30){ST.counted=true;ST.play=1}
+  if(ST.secs>=60)statFlush()},1000);
+au.addEventListener('pause',()=>statFlush());
+au.addEventListener('ended',()=>{statFlush();ST.key=''});
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='push')loadNotis()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadNotis()});
 
@@ -449,15 +496,14 @@ function enablePush(){
   if(!pushOK()){const ios=/iPhone|iPad/.test(navigator.userAgent);
     return toast(ios?'Abre FitMix desde el ícono de tu pantalla de inicio (iOS 16.4 o más nuevo)':'Este navegador no soporta notificaciones')}
   if(Notification.permission==='denied')return toast('Las bloqueaste. Actívalas en Ajustes → Notificaciones → FitMix');
-  let code='';try{code=localStorage.getItem('fitmix-code')||''}catch(e){}
-  if(!code)return askCode();
+  if(!SESSION)return toast('Inicia sesión primero');
   Notification.requestPermission().then(async p=>{render();
     if(p!=='granted')return toast('No se activaron las notificaciones');
     try{const reg=await navigator.serviceWorker.ready;
       const {publicKey}=await (await fetch('/api/push')).json();
       let sub=await reg.pushManager.getSubscription();
       if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(publicKey)});
-      const r=await fetch('/api/push',{method:'POST',headers:{'content-type':'application/json','x-fitmix-code':code.trim()},body:JSON.stringify(sub)});
+      const r=await fetch('/api/push',{method:'POST',headers:{'content-type':'application/json',...authH()},body:JSON.stringify(sub)});
       const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));
       toast('Listo, notificaciones activadas')}
     catch(e){toast('No se pudo activar: '+e.message)}})}
@@ -480,14 +526,15 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
   else if('fav' in d){const id=A.song.id,i=store.fav.indexOf(id);if(i<0)store.fav.unshift(id);else store.fav.splice(i,1);save();render();toast(i<0?'Agregada a favoritos':'Quitada de favoritos')}
   else if('addpl' in d)addToPlaylist();
   else if(d.noti){if(!store.read.includes(d.noti))store.read.push(d.noti);save();const n=allNotis().find(x=>x.id===d.noti);if(n.song)playSong(n.song);else render()}
-  else if('connect' in d)askCode();
+  else if('connect' in d){REAL.err='';render();loadReal()}
+  else if('pwhint' in d){store.pwHint=1;save();render()}
   else if(d.edit)editField(d.edit);
   else if(d.wip)go('wip',d.wip);
   else if(d.page)go('page',d.page);
   else if('push' in d)enablePush();
   else if('offline' in d){store.offline=!store.offline;save();render()}
   else if('logout' in d){const el=overlay(`<h3>¿Seguro que quieres salir?</h3><div class="sub">Tendrás que iniciar sesión de nuevo.</div><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn dark" data-y>Sí, salir</button></div>`,'modal');
-    el.querySelector('[data-x]').onclick=()=>closeOverlay();el.querySelector('[data-y]').onclick=()=>{aPause();au.removeAttribute('src');A.song=null;stack=[];go('login')}}
+    el.querySelector('[data-x]').onclick=()=>closeOverlay();el.querySelector('[data-y]').onclick=()=>{const t=SESSION&&SESSION.token;if(t)fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({action:'logout'})}).catch(()=>{});forceLogout('')}}
 });
 
 /* escala del teléfono a la ventana + reloj */
@@ -496,7 +543,9 @@ const fit=()=>{const s=Math.min(1,(innerHeight-24)/880,(innerWidth-24)/417);stag
 addEventListener('resize',fit);fit();
 const clk=()=>{const d=new Date();document.getElementById('clock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};clk();setInterval(clk,15000);
 
-go('login');
+window.FM={au,checkMe,loadReal,statFlush,ST};
+if(SESSION){setSession(SESSION);go('home');loadReal()}else go('login');
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkMe();else statFlush()});
 }
 </script>
 </body>
