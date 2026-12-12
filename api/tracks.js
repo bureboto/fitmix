@@ -34,9 +34,13 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET = "fitmix-audio", FITMIX_CODE } = process.env;
   if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !FITMIX_CODE) {
-    return res.status(500).json({ error: "Faltan variables de entorno en Vercel" });
+    const missing = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "FITMIX_CODE"].filter((k) => !process.env[k]);
+    console.error("tracks: faltan variables:", missing.join(", "));
+    return res.status(500).json({ error: "Faltan variables en Vercel: " + missing.join(", ") });
   }
-  if ((req.headers["x-fitmix-code"] || "") !== FITMIX_CODE) {
+  const sent = String(req.headers["x-fitmix-code"] || "").trim();
+  if (sent !== FITMIX_CODE.trim()) {
+    console.log(`tracks: código incorrecto (enviado ${sent.length} caracteres, esperado ${FITMIX_CODE.trim().length})`);
     return res.status(401).json({ error: "Código incorrecto" });
   }
 
@@ -50,7 +54,11 @@ export default async function handler(req, res) {
       const q = new URLSearchParams({ "list-type": "2", "max-keys": "1000" });
       if (token) q.set("continuation-token", token);
       const r = await r2.fetch(`${base}?${q}`);
-      if (!r.ok) throw new Error(`R2 respondió ${r.status}`);
+      if (!r.ok) {
+        const body = await r.text().catch(() => "");
+        const code = (body.match(/<Code>([^<]+)<\/Code>/) || [])[1] || "";
+        throw new Error(`R2 respondió ${r.status}${code ? " (" + code + ")" : ""}`);
+      }
       const xml = await r.text();
       for (const c of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
         const key = decode((c[1].match(/<Key>([\s\S]*?)<\/Key>/) || [])[1] || "");
@@ -71,8 +79,10 @@ export default async function handler(req, res) {
       })
     );
     tracks.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    console.log(`tracks: ok, ${tracks.length} mezcla(s)`);
     return res.status(200).json({ tracks, expiresInHours: LINK_HOURS });
   } catch (e) {
-    return res.status(502).json({ error: "No se pudo leer el bucket", detail: String(e.message || e) });
+    console.error("tracks: error leyendo R2:", String(e.message || e));
+    return res.status(502).json({ error: "No se pudo leer el bucket: " + String(e.message || e) });
   }
 }

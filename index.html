@@ -406,16 +406,16 @@ function ingest(tracks){
     SONGS.push(s);const m=new Audio();m.preload='metadata';m.onloadedmetadata=()=>{s.dur=m.duration};m.src=t.url});
   GENRES.unshift(...gs);REAL.n=tracks.length}
 async function loadReal(code,quiet){
-  try{const r=await fetch('/api/tracks',{headers:{'x-fitmix-code':code}});const j=await r.json().catch(()=>({}));
+  try{const r=await fetch('/api/tracks',{headers:{'x-fitmix-code':code.trim()}});const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||('Error '+r.status));
     if(!j.tracks.length)throw new Error('El bucket no tiene canciones todavía');
     ingest(j.tracks);try{localStorage.setItem('fitmix-code',code)}catch(e){}
     const top=stack[stack.length-1];if(top&&top.name==='home')render();if(!quiet)toast(j.tracks.length+' mezcla(s) cargada(s)');return true}
-  catch(e){if(!quiet)toast(e.message);return false}}
+  catch(e){REAL.err=e.message;if(!quiet)toast(e.message);return false}}
 function askCode(){const el=overlay(`<h3>Código de acceso</h3><div class="sub" style="margin-bottom:10px">Para escuchar las mezclas reales del catálogo.</div><input id="cc" type="password" placeholder="Código" autocomplete="off"><div class="sub" id="ce"></div><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn dark" data-ok>Entrar</button></div>`,'modal');
   setTimeout(()=>el.querySelector('#cc').focus(),220);el.querySelector('[data-x]').onclick=()=>closeOverlay();
   const go=async()=>{const v=el.querySelector('#cc').value.trim();if(!v)return;el.querySelector('#ce').textContent='Cargando…';
-    const ok=await loadReal(v,true);if(ok){closeOverlay();toast(REAL.n+' mezcla(s) cargada(s)')}else el.querySelector('#ce').textContent='Código incorrecto o el servidor aún no está configurado.'};
+    const ok=await loadReal(v,true);if(ok){closeOverlay();toast(REAL.n+' mezcla(s) cargada(s)')}else el.querySelector('#ce').textContent=REAL.err||'No se pudo conectar.'};
   el.querySelector('[data-ok]').onclick=go;el.querySelector('#cc').onkeydown=e=>{if(e.key==='Enter')go()}}
 try{const c=localStorage.getItem('fitmix-code');if(c)loadReal(c,true)}catch(e){}
 
