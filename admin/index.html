@@ -140,8 +140,8 @@ const VIEWS={};
 VIEWS.resumen=async()=>{loading('Resumen');let s;try{s=await api('summary')}catch(e){return fail('Resumen',e)}
   const k=(n,l,go)=>`<div class="card kpi" ${go?`style="cursor:pointer" data-go="${go}"`:''}><div class="n">${n}</div><div class="l">${l}</div></div>`;
   main().innerHTML=`<h1>Resumen</h1><p class="lead">Estado general de FitMix.</p>
-  <div class="grid kpis">${k(s.users.active,'Usuarios activos','usuarios')}${k(s.users.suspended,'Suspendidos','usuarios')}${k(s.mixes,'Mezclas','mezclas')}${k(fmtBytes(s.bytes),'Espacio usado en el bucket','mezclas')}
-  ${k(s.plays,'Reproducciones este mes','estadisticas')}${k(s.hours+' h','Horas escuchadas este mes','estadisticas')}${k(s.subscriptions,'Teléfonos con notificaciones','notificaciones')}${k(s.users.pendingPassword,'No han cambiado su contraseña','usuarios')}</div>
+  <div class="grid kpis">${k(s.users.active,'Usuarios activos','usuarios')}${k(s.mixes,'Mezclas','mezclas')}${k(fmtBytes(s.bytes),'Espacio usado en el bucket','mezclas')}
+  ${k(s.plays,'Reproducciones este mes','estadisticas')}${k(s.hours+' h','Horas escuchadas este mes','estadisticas')}${k(s.subscriptions,'Teléfonos con notificaciones','notificaciones')}</div>
   <div class="grid two" style="margin-top:14px">
     <div class="card"><b>Acciones rápidas</b><div class="bar" style="margin:12px 0 0"><button class="btn dark" data-new-user><span class="ms">person_add</span>Nuevo usuario</button><button class="btn" data-go="mezclas"><span class="ms">upload</span>Subir mezcla</button><button class="btn" data-go="notificaciones"><span class="ms">send</span>Mandar notificación</button></div></div>
     <div class="card"><b>Últimas notificaciones</b>${s.lastNotis.length?s.lastNotis.map(n=>`<div style="margin-top:10px"><div><b>${esc(n.title)}</b> <span class="muted">· ${fmtDT(n.at)}</span></div><div class="muted">${esc(n.body)}</div></div>`).join(''):'<div class="muted" style="margin-top:10px">Aún no se han enviado.</div>'}</div>
