@@ -180,18 +180,19 @@ function credText(u,pass){return `Hola ${u.name.split(' ')[0]}, ya tienes acceso
 1. Abre este link en tu celular: ${APP}
 2. Instálala: en iPhone, desde Safari toca Compartir → "Agregar a pantalla de inicio". En Android, en Chrome toca ⋮ → "Instalar app".
 3. Entra con:
-Correo: ${u.email}
+${u.email.includes('@')?'Correo':'Usuario'}: ${u.email}
 Contraseña: ${pass}
 
-Te recomendamos cambiar tu contraseña en Perfil. Tu cuenta solo puede estar abierta en un celular a la vez.`}
+Puedes cambiar tu contraseña en Perfil. Tu cuenta solo puede estar abierta en un celular a la vez.`}
 function showCred(u,pass,title){const t=credText(u,pass);
   const m=modal(`<h3>${esc(title)}</h3><div class="muted">Esta contraseña solo se muestra ahora. Copia el mensaje y mándaselo por WhatsApp o correo.</div><div class="cred">${esc(t)}</div><div class="row"><button class="btn" data-close>Cerrar</button><button class="btn dark" id="cp"><span class="ms">content_copy</span>Copiar mensaje</button></div>`);
   m.querySelector('#cp').onclick=()=>copy(t)}
 function newUser(after){
   const m=modal(`<h3>Nuevo usuario</h3><form id="uf" class="form">
-    <label class="full">Nombre<input name="name" required></label><label class="full">Correo<input name="email" type="email" required></label>
+    <label class="full">Nombre<input name="name" required></label><label class="full">Correo o usuario <small>con lo que va a iniciar sesión</small><input name="email" required autocapitalize="none" autocomplete="off" placeholder="ana@correo.com o ana"></label>
+    <label class="full">Contraseña <small>opcional: si la dejas vacía se genera una</small><input name="password" autocomplete="off" placeholder="Generar automáticamente"></label>
     <label>Vence <small>opcional</small><input name="expires" type="date"></label><label>Nota <small>opcional</small><input name="note" placeholder="Ej. pagó en efectivo"></label>
-    <div class="full hint">Se genera una contraseña automáticamente. La cuenta queda activa desde ya.</div><div class="err full" id="ue"></div>
+    <div class="full hint">La cuenta queda activa desde ya.</div><div class="err full" id="ue"></div>
     <div class="row full"><button type="button" class="btn" data-close>Cancelar</button><button class="btn dark">Crear usuario</button></div></form>`);
   m.querySelector('[name=name]').focus();
   m.querySelector('#uf').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));m.querySelector('#ue').textContent='Creando…';

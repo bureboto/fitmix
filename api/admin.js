@@ -51,12 +51,15 @@ const A = {
   async "users.create"(b) {
     const email = String(b.email || "").trim().toLowerCase();
     const name = String(b.name || "").trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Correo inválido");
+    // Se puede entrar con correo o con un nombre de usuario simple (sin @).
+    if (email.includes("@") ? !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) : !/^[a-z0-9._-]{3,40}$/.test(email)) throw new Error("Escribe un correo válido o un usuario de 3 a 40 letras/números, sin espacios");
     if (!name) throw new Error("Falta el nombre");
     const id = userId(email);
-    if (await getUser(id)) throw new Error("Ya existe un usuario con ese correo");
-    const password = genPass();
-    const u = { id, name, email, pass: hashPass(password), status: "active", expires: b.expires || "", mustChange: true, createdAt: new Date().toISOString(), device: null, note: String(b.note || "") };
+    if (await getUser(id)) throw new Error("Ya existe un usuario con ese correo o usuario");
+    const custom = String(b.password || "").trim();
+    if (custom && custom.length < 4) throw new Error("La contraseña debe tener al menos 4 caracteres");
+    const password = custom || genPass();
+    const u = { id, name, email, pass: hashPass(password), status: "active", expires: b.expires || "", mustChange: !custom, createdAt: new Date().toISOString(), device: null, note: String(b.note || "") };
     await saveUser(u);
     return { user: adminUser(u), password };
   },

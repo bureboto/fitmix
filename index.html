@@ -295,7 +295,7 @@ async function checkMe(){if(!SESSION)return;try{const r=await fetch('/api/auth',
 /* Login */
 V.login=()=>`<div class="login body">
   <div class="logo">FitMix</div>
-  <form id="lf" style="display:contents"><input class="inp" id="lmail" type="email" autocomplete="username" placeholder="Correo" required><input class="inp" id="lpass" type="password" autocomplete="current-password" placeholder="Contraseña" required>
+  <form id="lf" style="display:contents"><input class="inp" id="lmail" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="Correo o usuario" required><input class="inp" id="lpass" type="password" autocomplete="current-password" placeholder="Contraseña" required>
   <div class="sub" id="lerr" style="text-align:center;color:#d93636;margin:-10px 0 12px;min-height:16px">${esc(LOGIN_MSG)}</div>
   <button class="btn dark" id="lbtn">Iniciar →</button></form>
   <div class="dis" style="cursor:default;color:#888">¿Olvidaste tu contraseña? Pide una nueva a FitMix.</div>
