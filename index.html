@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#ffffff" id="tcol">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -41,7 +42,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .sbar{position:absolute!important;left:0;right:0;top:0;background:transparent!important}
 .device .screen{position:relative}
 #app{flex:1;position:relative;overflow:hidden}
-.view{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;padding-top:var(--st)}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
+/* el contenido llega hasta arriba (debajo de la hora/batería); sólo el primer bloque deja el espacio */
+.view>.body:first-child{padding-top:var(--st)}
+.view>.top:first-child{height:calc(64px + var(--st));padding-top:var(--st)}
+.view>.ttl:first-child{padding-top:calc(16px + var(--st))}
+.view>.login:first-child .lhead{padding-top:var(--st)}
 .body{flex:1;overflow-y:auto;overflow-x:hidden;position:relative}
 .body.pad{padding-bottom:96px}
 .disp{font-family:var(--disp);font-weight:400}
@@ -75,7 +81,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .lmove{position:absolute;top:50%;left:0;height:300px;width:1908px;margin-top:-150px;display:flex;animation:lm 26s linear infinite;pointer-events:none}
 .lmove img{width:954px;height:300px;flex:none}
 @keyframes lm{from{transform:translateX(-954px)}to{transform:translateX(0)}}
-.llogo{width:220px;mix-blend-mode:difference;position:relative}
+/* efecto Difference hecho a mano: dentro de la forma del logo se ve el fondo invertido (blanco→negro, rosa→verde).
+   No depende de mix-blend-mode, que en iPhone falla con capas animadas. */
+.linv{position:absolute;inset:0;background:#000;overflow:hidden;
+  -webkit-mask:url(/assets/logo.svg) center/220px auto no-repeat;mask:url(/assets/logo.svg) center/220px auto no-repeat}
+.linv .lmove{filter:invert(1)}
 .lform{display:flex;flex-direction:column;gap:16px;padding-top:8px}
 .inp{width:100%;height:48px;border:1px solid var(--line);border-radius:16px;text-align:center;font:400 16px Inter;letter-spacing:-.32px;color:var(--ink);background:#fff;outline:0}
 .inp::placeholder{color:var(--mut)}.inp:focus{border-color:#111}
@@ -322,7 +332,14 @@ function navbar(active){return miniPlayer(active)+`<nav class="nav">${[['home','
 function miniPlayer(active){const s=A.song;if(!s||active==='player')return '';
   return `<div class="mini" data-mini>${cover(s)}<div class="tx"><small>${esc(s.genreName||s.artist)}</small><b>${esc(s.title)}</b></div><button data-mpp aria-label="Reproducir o pausar"><span class="ms" id="mpi">${A.on?'pause':'play_arrow'}</span></button></div>`}
 setInterval(()=>{if(!A.song)return;const i=document.getElementById('mpi');if(i)i.textContent=A.on?'pause':'play_arrow'},500);
-function render(){closeOverlay(true);const top=stack[stack.length-1];app.innerHTML=`<div class="view">${V[top.name](top.arg)}</div>`;after[top.name]&&after[top.name](top.arg)}
+function render(){closeOverlay(true);setTimeout(tint,0);const top=stack[stack.length-1];app.innerHTML=`<div class="view">${V[top.name](top.arg)}</div>`;after[top.name]&&after[top.name](top.arg)}
+const TC={};
+function tint(){const top=stack[stack.length-1],m=document.getElementById('tcol');if(!m||!top)return;
+  const s=top.name==='home'?[...SONGS].sort((a,b)=>b.date-a.date)[0]:top.name==='player'?A.song:null;
+  if(!s){m.content='#ffffff';return}const src=imgOf(s);if(TC[src]){m.content=TC[src];return}
+  const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(i,0,0,i.width,i.height*.3,0,0,8,8);
+    const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0;for(let k=0;k<d.length;k+=4){r+=d[k];g+=d[k+1];b+=d[k+2]}const n=d.length/4,mix=v=>Math.round(v/n*.6+255*.4);
+    TC[src]=`rgb(${mix(r)},${mix(g)},${mix(b)})`;const t=stack[stack.length-1];if(t&&(t.name==='home'||t.name==='player'))m.content=TC[src]}catch(e){m.content='#ffffff'}};i.src=src}
 function playSong(id,list){load(id,list);go('player')}
 
 const V={},after={};
@@ -339,7 +356,7 @@ async function checkMe(){if(!SESSION)return;try{const r=await fetch('/api/auth',
 /* Login */
 const MOTION='<img src="/assets/login-motion.svg" alt="">';
 V.login=()=>`<div class="login">
-  <div class="lhead"><div class="lmove">${MOTION+MOTION}</div><img class="llogo" src="/assets/logo.svg" alt="FitMix"></div>
+  <div class="lhead" role="img" aria-label="FitMix"><div class="lmove">${MOTION+MOTION}</div><div class="linv"><div class="lmove">${MOTION+MOTION}</div></div></div>
   <form id="lf" class="lform"><input class="inp" id="lmail" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="Correo o usuario" required><input class="inp" id="lpass" type="password" autocomplete="current-password" placeholder="Contraseña" required>
   <div class="lerr" id="lerr">${esc(LOGIN_MSG)}</div>
   <button class="btnp" id="lbtn">Iniciar →</button>
