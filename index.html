@@ -95,20 +95,20 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .lerr{text-align:center;color:#d93636;font-size:13px;min-height:16px;margin:-6px 0 -8px}
 .lbottom{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
 /* home */
-.hhead{position:relative;padding:12px 0 18px}
-.hdr{display:flex;align-items:center;gap:8px;padding:12px 0 10px 24px}
+.hhead{position:relative;padding:12px 0 8px}
+.hdr{display:flex;align-items:center;gap:8px;padding:12px 0 32px 20px}
 .avatar{width:40px;height:40px;border-radius:50%;flex:none;background:#d9b38c center/cover;display:grid;place-items:center;color:#fff;font-weight:700;border:2px solid #fff;overflow:hidden}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-right:24px;scrollbar-width:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-right:24px;scrollbar-width:none}
 .chips::-webkit-scrollbar,.row::-webkit-scrollbar{display:none}
 .chip{flex:none;height:40px;padding:0 13px;border:1.5px solid #fff;border-radius:20px;font-weight:500;font-size:16px;color:#fff;text-shadow:0 1px 6px #0003}
 .chip.on{background:#fff;color:#111;font-weight:700;text-shadow:none}
-.feat{margin:0 24px;height:160px;border-radius:16px;display:flex;align-items:center;padding:12px 12px 12px 14px;gap:12px;background:#ffffff40;border:1px solid #ffffff66;box-shadow:0 10px 30px #0000001f;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#fff;text-align:left;width:calc(100% - 48px)}
-.feat .v{writing-mode:vertical-rl;transform:rotate(180deg);font:400 38px/1 var(--disp)}
-.feat .i{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;padding-top:20px}
-.feat .i b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feat .i small{font-size:12px;margin-top:6px;opacity:.9}
-.play{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 6px;background:#111;color:#fff;border-radius:18px;font-size:13px;font-weight:700;margin-top:auto;margin-bottom:8px;align-self:flex-start}
-.play .ms{font-size:26px}
-.feat .cv{width:116px;height:116px;border-radius:10px;box-shadow:0 4px 14px #0003}
+.feat{margin:0 20px;height:160px;border-radius:16px;display:flex;align-items:center;padding:0 10px 0 22px;gap:0;background:#ffffff40;box-shadow:0 10px 30px #0000001f;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#fff;text-align:left;width:calc(100% - 40px)}
+.feat .v{writing-mode:vertical-rl;transform:rotate(180deg);font:400 38px/20px var(--disp);width:20px;flex:none;text-align:center}
+.feat .i{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;padding:26px 8px 28px 41px}
+.feat .i b{font-size:18px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feat .i small{font-size:16px;margin-top:2px}
+.play{display:inline-flex;align-items:center;gap:10px;height:32px;padding:0 14px 0 12px;background:#111;color:#fff;border-radius:16px;font-size:14px;font-weight:700;margin-top:auto;align-self:flex-start;white-space:nowrap}
+.play .pc{width:20px;height:20px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;flex:none}.play .ms{font-size:18px}
+.feat .cv{width:118px;height:118px;border-radius:10px;box-shadow:0 4px 14px #0003}
 .msg{margin:0 24px 6px;border-radius:16px;padding:14px;background:#fff4f8}
 .msg b{display:block}.msg .sub{font-size:13px;color:#666}
 .msg .acts{display:flex;gap:8px;margin-top:10px}
@@ -408,7 +408,7 @@ V.home=()=>{const nw=[...SONGS].sort((a,b)=>b.date-a.date)[0];
   let top='',content;
   if(chip==='todos'&&!REAL.at)top=`<div class="state"><b>${REAL.err?'No se pudieron cargar las mezclas':'Cargando mezclas…'}</b><div class="sub">${esc(REAL.err||'Un momento')}</div>${REAL.err?'<button class="sbtn dark" data-connect style="margin-top:10px">Reintentar</button>':''}</div>`;
   else if(chip==='todos'&&!nw)top=`<div class="state">Aún no hay mezclas. Pronto habrá nuevas.</div>`;
-  else if(chip==='todos')top=`<button class="feat" data-play="${nw.id}" data-list="${nw.genre}"><div class="v">Nuevo</div><div class="i"><b>${esc(nw.title)}</b><small>${durTxt(nw)}</small><span class="play"><span class="ms">play_arrow</span>Reproducir</span></div>${cover(nw)}</button>`;
+  else if(chip==='todos')top=`<button class="feat" data-play="${nw.id}" data-list="${nw.genre}"><div class="v">Nuevo</div><div class="i"><b>${esc(nw.title)}</b><small>${durTxt(nw)}</small><span class="play"><span class="pc"><span class="ms">play_arrow</span></span>Reproducir</span></div>${cover(nw)}</button>`;
   if(chip==='todos')content=(SESSION&&SESSION.user&&SESSION.user.mustChange&&!store.pwHint?`<div class="msg" style="margin-top:18px"><b>Te recomendamos cambiar tu contraseña</b><div class="sub">Sigues usando la que te dio FitMix.</div><div class="acts"><button class="sbtn dark" data-edit="pass">Cambiar</button><button class="sbtn" data-pwhint>Ahora no</button></div></div>`:'')+
     GENRES.map(g=>`<div class="sec"><b>${esc(g.name)}</b>${songsOf(g.id).length>1?`<button data-genre="${g.id}">Todos →</button>`:''}</div><div class="row" data-row="${g.id}"></div>`).join('');
   else{const ids=(chip==='fav'?store.fav:chip==='rec'?store.recent:[]).filter(byId);
