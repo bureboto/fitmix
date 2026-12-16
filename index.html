@@ -636,6 +636,12 @@ app.addEventListener('click',e=>{const b=e.target.closest('button,[data-mini]');
 const stage=document.getElementById('stage');
 const fit=()=>{const s=Math.min(1,(innerHeight-24)/880,(innerWidth-24)/417);stage.style.transform=`scale(${s})`};
 addEventListener('resize',fit);fit();
+/* iPhone instalado (barra translúcida): iOS reporta una altura menor a la pantalla y deja un hueco blanco abajo.
+   Se usa el alto real de la pantalla para que el menú quede pegado al borde. */
+const fullH=()=>{if(!navigator.standalone||innerWidth>500)return;const portrait=innerHeight>=innerWidth;
+  const h=Math.max(innerHeight,portrait?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width));
+  stage.style.bottom='auto';stage.style.height=h+'px'};
+fullH();addEventListener('resize',fullH);addEventListener('orientationchange',()=>setTimeout(fullH,300));
 const clk=()=>{const d=new Date();document.getElementById('clock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};clk();setInterval(clk,15000);
 
 window.FM={au,checkMe,loadReal,statFlush,ST};
