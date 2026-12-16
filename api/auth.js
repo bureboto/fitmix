@@ -1,4 +1,4 @@
-// Sesión de la app. POST { action: "login" | "me" | "password" | "logout", ... }
+// Sesión de la app. POST { action: "login" | "me" | "password" | "profile" | "logout", ... }
 // Una cuenta sólo puede estar activa en un dispositivo: al iniciar sesión en otro, el anterior queda fuera.
 import { userId, getUser, saveUser, checkPass, hashPass, sign, authUser, bearer, blockReason, publicUser, readBody } from "../lib/auth.js";
 
@@ -33,6 +33,23 @@ export default async function handler(req, res) {
       if (!checkPass(b.current || "", u.pass)) return res.status(400).json({ error: "La contraseña actual no es correcta" });
       if (String(b.next || "").length < 6) return res.status(400).json({ error: "La nueva contraseña debe tener al menos 6 caracteres" });
       u.pass = hashPass(b.next); u.mustChange = false;
+      await saveUser(u);
+      return res.json({ user: publicUser(u) });
+    }
+
+    if (b.action === "profile") {
+      // El correo no se puede cambiar desde la app; sí el nombre y la foto.
+      if (b.name !== undefined) {
+        const n = String(b.name || "").trim().slice(0, 60);
+        if (!n) return res.status(400).json({ error: "El nombre no puede ir vacío" });
+        u.name = n;
+      }
+      if (b.avatar !== undefined) {
+        const v = String(b.avatar || "");
+        if (v && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) return res.status(400).json({ error: "Imagen no válida" });
+        if (v.length > 120000) return res.status(400).json({ error: "La imagen es muy pesada" });
+        u.avatar = v;
+      }
       await saveUser(u);
       return res.json({ user: publicUser(u) });
     }
