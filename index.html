@@ -22,7 +22,7 @@
    COLOUR and TYPE: blanco/negro/gris + rosa #ff2e63; Inter.
    LAYOUT: teléfono escalado al alto de la ventana; en un móvil real ocupa toda la pantalla. */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;overscroll-behavior:none}
 body{background:#2b2b2b;font:15px/1.35 Inter,system-ui,sans-serif;color:var(--ink);overflow:hidden;display:grid;place-items:center}
 .ms{font-variation-settings:'FILL' 1;font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-weight:normal;font-style:normal;display:inline-block;user-select:none;font-feature-settings:'liga'}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -36,7 +36,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .gbar{height:18px;flex:none;display:grid;place-items:center;background:#fff;position:relative;z-index:30}
 .gbar i{width:110px;height:4px;border-radius:4px;background:#222}
 .note{position:fixed;left:12px;bottom:10px;color:#aaa;font-size:12px}
-@media(max-width:500px){body{background:#fff;display:block;place-items:normal}.stage{transform:none!important;position:fixed;top:0;left:0;right:0;bottom:0;width:auto;height:auto}.device{width:100%;height:100%;border-radius:0;padding:0;box-shadow:none;background:#fff}.device:before{display:none}.screen{width:100%;height:100%;border-radius:0}.sbar,.gbar,.note{display:none}}
+@media(max-width:500px){html,body{position:fixed;inset:0;overflow:hidden}body{background:#fff;display:block;place-items:normal}.stage{transform:none!important;position:fixed;top:0;left:0;right:0;bottom:0;width:auto;height:auto}.device{width:100%;height:100%;border-radius:0;padding:0;box-shadow:none;background:#fff}.device:before{display:none}.screen{width:100%;height:100%;border-radius:0}.sbar,.gbar,.note{display:none}}
 
 :root{--sb:0px;--pink:#ff0051;--ink:#111;--txt:#2f2f2f;--mut:#888;--line:#d0cfd8;--ph:#e2e6ec;--st:34px;--disp:'Gochi Hand',Inter,cursive}
 .sbar{position:absolute!important;left:0;right:0;top:0;background:transparent!important}
@@ -48,7 +48,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .view>.top:first-child{height:calc(64px + var(--st));padding-top:var(--st)}
 .view>.ttl:first-child{padding-top:calc(16px + var(--st))}
 .view>.login:first-child .lhead{padding-top:var(--st)}
-.body{flex:1;overflow-y:auto;overflow-x:hidden;position:relative}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .body.pad{padding-bottom:96px}
 .disp{font-family:var(--disp);font-weight:400}
 /* fondo difuminado con la portada */
@@ -186,7 +186,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .nt .ms{color:#9a9aa3}
 .nt.unread small:after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pink);margin-left:6px;vertical-align:middle}
 /* perfil */
-.pf{text-align:center;padding:0 24px}
+.pf{text-align:center;padding:0 24px calc(var(--sb) + 8px)}
 .pfa{width:80px;height:80px;border-radius:50%;margin:8px auto 6px;background:#d9b38c center/cover;display:grid;place-items:center;color:#fff;font-size:30px;font-weight:700;position:relative}
 .pfa input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .fld{display:block;width:100%;padding:10px 0 12px;border-bottom:1px solid var(--line);text-align:center;color:var(--ink)}
@@ -491,7 +491,7 @@ V.notis=()=>{const ns=allNotis();let last='',h='';
 const FIELDS=[['name','Nombre'],['mail','Correo'],['pass','Contraseña']];
 const subTxt=()=>{const u=SESSION&&SESSION.user;if(!u)return '—';const v=u.expires?new Date(u.expires+'T12:00').toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):'';
   return u.status==='active'?'Activa'+(v?' · vence '+v:''):'Suspendida'};
-V.profile=()=>{const pOn=pushState()==='Activadas';return `<div class="top"><button class="ib" data-back aria-label="Atrás"><span class="ms">arrow_back</span></button><div class="t">Perfil</div></div><div class="body pf ${A.song?'pad':''}">
+V.profile=()=>{const pOn=pushState()==='Activadas';return `<div class="top"><button class="ib" data-back aria-label="Atrás"><span class="ms">arrow_back</span></button><div class="t">Perfil</div></div><div class="body pf">
   <label class="pfa" id="pfa" style="${SESSION&&SESSION.user&&SESSION.user.avatar?`background-image:url('${SESSION.user.avatar}')`:''}">${SESSION&&SESSION.user&&SESSION.user.avatar?'':esc((store.user.name||'?')[0].toUpperCase())}<input type="file" accept="image/*" id="pfile" aria-label="Cambiar foto"></label>
   <button class="fld name" data-edit="name"><small>Nombre</small><span>${esc(store.user.name)}</span></button>
   <div class="fld"><small>Correo</small><span>${esc(store.user.mail||'—')}</span></div>
@@ -502,7 +502,7 @@ V.profile=()=>{const pOn=pushState()==='Activadas';return `<div class="top"><but
   <div class="oplain">Notificaciones: <b>${pOn?'ON':'OFF'}</b><button class="sw ${pOn?'on':''}" data-push aria-label="Notificaciones"></button></div>
   ${store.showBeta?`<div class="ocard">Motor BPM instantáneo: <b>${store.ibOff?'OFF':'ON'}</b><span class="soon">(sólo mezclas MP3)${IBfail?' · falló: '+esc(IBfail):''}</span><button class="sw ${store.ibOff?'':'on'}" data-ibeta aria-label="Motor BPM instantáneo"></button></div>`:''}
   <button class="lk pink" data-logout>Cerrar sesión →</button><button class="lk" data-soon="Términos y condiciones: muy pronto">Términos y condiciones</button><button class="lk" data-page="Eliminar cuenta">Eliminar cuenta</button>
-  <button data-betalogo style="display:block;margin:0 auto"><img class="pflogo" src="/assets/logo.svg" alt="FitMix"></button></div>${navbar()}`};
+  <button data-betalogo style="display:block;margin:0 auto"><img class="pflogo" src="/assets/logo.svg" alt="FitMix"></button></div>`};
 after.profile=()=>{const f=document.getElementById('pfile');f.onchange=()=>{const file=f.files[0];if(!file)return;
   const img=new Image(),url=URL.createObjectURL(file);img.onload=async()=>{URL.revokeObjectURL(url);
     const S=256,c=document.createElement('canvas');c.width=c.height=S;const m=Math.min(img.width,img.height);
