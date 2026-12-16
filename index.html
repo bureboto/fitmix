@@ -304,11 +304,16 @@ const AU=new Audio();AU.preload='auto';
 let au=AU,IB=null;const AU_EV=[];
 function onAu(ev,fn){AU_EV.push([ev,fn]);AU.addEventListener(ev,fn);if(IB)IB.addEventListener(ev,fn)}
 let IBfail='';
+const engTxt=()=>{const s=A.song;if(au===IB&&IB)return 'Motor: instantáneo ✓';
+  if(IBfail)return 'Motor: normal · el beta falló: '+esc(IBfail);
+  if(!window.AudioWorkletNode)return 'Motor: normal · este teléfono no soporta el beta';
+  if(s&&!/\.mp3$/i.test(s.key||''))return 'Motor: normal · esta mezcla es .'+esc(((s.key||'').split('.').pop()||'?').toLowerCase())+' (el beta sólo lee MP3)';
+  return 'Motor: normal'};
 function getIB(){if(!IB&&window.IBPlayer){IB=new IBPlayer();AU_EV.forEach(([e,f])=>IB.addEventListener(e,f));
   // Si el motor beta falla (p. ej. el almacenamiento no permite descargas por partes), se regresa al normal sin cortar.
   IB.addEventListener('error',()=>{if(au!==IB||!A.song)return;IBfail=IB.lastError||'error';const t=IB.currentTime,was=A.on;
-    toast('Motor beta no disponible ('+IBfail+'). Se usa el normal.');pickEngine(A.song);au.src=A.song.url;au.currentTime=t;if(was)aPlay()})}return IB}
-const useIB=s=>!!(store.ibeta&&!IBfail&&s&&s.real&&/\.mp3$/i.test(s.key||'')&&window.AudioWorkletNode&&getIB());
+    toast('Motor beta no disponible ('+IBfail+'). Se usa el normal.');pickEngine(A.song);au.src=A.song.url;au.currentTime=t;if(was)aPlay();const g=document.getElementById('engt');if(g)g.textContent=engTxt()})}return IB}
+const useIB=s=>!!(!store.ibOff&&!IBfail&&s&&s.real&&/\.mp3$/i.test(s.key||'')&&window.AudioWorkletNode&&getIB());
 function pickEngine(s){const want=useIB(s)?IB:AU;if(want!==au){au.pause();au.removeAttribute('src');try{au.load()}catch(e){}au=want}if(au===IB)IB.size=s.size||0}
 const setPitch=()=>{if(au!==AU)return;au.preservesPitch=true;au.mozPreservesPitch=true;au.webkitPreservesPitch=true};setPitch();
 function setBpm(v){A.bpm=v;if(A.song&&A.song.real){const r=v/A.song.bpm;au.defaultPlaybackRate=r;au.playbackRate=r}}
@@ -448,7 +453,7 @@ V.player=()=>{const s=A.song;if(!s)return `<div class="top"><button class="ib" d
    <button class="big" data-pp aria-label="Reproducir o pausar"><span class="ms" id="ppi">${A.on?'pause':'play_arrow'}</span></button><button class="mid" data-next aria-label="Siguiente"><span class="ms">skip_next</span></button><button data-rep class="sm ${P.repeat?'on':''}" aria-label="Repetir"><span class="ms">repeat</span></button></div>
   <div class="bpmw"><div class="bpmrow"><button data-bpm="-5" aria-label="Bajar BPM"><span class="ms">remove</span></button><input type="range" class="bpm" id="bpm" min="80" max="175" value="${A.bpm}" aria-label="BPM"><button data-bpm="5" aria-label="Subir BPM"><span class="ms">add</span></button></div>
    <div class="bpmv"><span id="bv">${A.bpm}</span><small>BPM</small></div>
-   <div class="bpmhint">Rango 80–175 · <button data-bpmreset>volver al original</button></div></div></div>${navbar('player')}`};
+   <div class="bpmhint">Rango 80–175 · <button data-bpmreset>volver al original</button></div>${store.showBeta?`<div class="bpmhint" id="engt">${engTxt()}</div>`:''}</div></div>${navbar('player')}`};
 after.player=()=>{if(!A.song)return;marquee();const b=document.getElementById('bpm'),sk=document.getElementById('seek');
   const setP=(el)=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');
   b.oninput=()=>{setBpm(+b.value);document.getElementById('bv').textContent=A.bpm;setP(b);updT()};setP(b);
@@ -495,7 +500,7 @@ V.profile=()=>{const pOn=pushState()==='Activadas';return `<div class="top"><but
   <button class="fld nb" data-soon="Método de pago: muy pronto"><small>Método de pago</small><span>Master Card 3344</span></button>
   <div class="ocard">Modo Off line: <b>OFF</b><span class="soon">(función próximamente)</span><span class="sw off" aria-disabled="true"></span></div>
   <div class="oplain">Notificaciones: <b>${pOn?'ON':'OFF'}</b><button class="sw ${pOn?'on':''}" data-push aria-label="Notificaciones"></button></div>
-  ${store.showBeta?`<div class="ocard">Motor BPM instantáneo: <b>${store.ibeta?'ON':'OFF'}</b><span class="soon">(beta · sólo mezclas MP3)${IBfail?' · falló: '+esc(IBfail):''}</span><button class="sw ${store.ibeta?'on':''}" data-ibeta aria-label="Motor BPM instantáneo"></button></div>`:''}
+  ${store.showBeta?`<div class="ocard">Motor BPM instantáneo: <b>${store.ibOff?'OFF':'ON'}</b><span class="soon">(sólo mezclas MP3)${IBfail?' · falló: '+esc(IBfail):''}</span><button class="sw ${store.ibOff?'':'on'}" data-ibeta aria-label="Motor BPM instantáneo"></button></div>`:''}
   <button class="lk pink" data-logout>Cerrar sesión →</button><button class="lk" data-soon="Términos y condiciones: muy pronto">Términos y condiciones</button><button class="lk" data-page="Eliminar cuenta">Eliminar cuenta</button>
   <button data-betalogo style="display:block;margin:0 auto"><img class="pflogo" src="/assets/logo.svg" alt="FitMix"></button></div>${navbar()}`};
 after.profile=()=>{const f=document.getElementById('pfile');f.onchange=()=>{const file=f.files[0];if(!file)return;
@@ -636,9 +641,9 @@ app.addEventListener('click',e=>{const b=e.target.closest('button,[data-mini]');
   else if('pwhint' in d){store.pwHint=1;save();render()}
   else if(d.soon)toast(d.soon);
   else if('betalogo' in d){BT=(Date.now()-BTt<1500?BT:0)+1;BTt=Date.now();if(BT>=5){store.showBeta=!store.showBeta;save();render();toast(store.showBeta?'Opciones beta visibles':'Opciones beta ocultas')}}
-  else if('ibeta' in d){store.ibeta=!store.ibeta;IBfail='';save();
+  else if('ibeta' in d){store.ibOff=!store.ibOff;IBfail='';save();
     if(A.song&&A.song.real){const t=au.currentTime,was=A.on,bpm=A.bpm;aPause();pickEngine(A.song);au.src=A.song.url;au.currentTime=t;setBpm(bpm);if(was)aPlay()}
-    render();toast(store.ibeta?'Motor BPM instantáneo activado':'Motor normal activado')}
+    render();toast(store.ibOff?'Motor normal activado':'Motor BPM instantáneo activado')}
   else if(d.edit)editField(d.edit);
   else if(d.wip)go('wip',d.wip);
   else if(d.page)go('page',d.page);
