@@ -35,7 +35,7 @@
       super();
       this.ctx = null; this.node = null; this.ready = null;
       this.paused = true; this.duration = NaN; this._rate = 1; this._src = ""; this.size = 0;
-      this.gen = 0; this.p = 0; this.w = 0; this.meta = null; this.preservesPitch = true; this.defaultPlaybackRate = 1;
+      this.gen = 0; this.reader = null; this.p = 0; this.w = 0; this.meta = null; this.preservesPitch = true; this.defaultPlaybackRate = 1;
     }
     _ctx() {
       if (this.ctx) return;
@@ -74,6 +74,8 @@
       this.dispatchEvent(new Event("pause"));
     }
     async _range(a, b) {
+      // Mezcla descargada en el teléfono: se lee de la app, sin internet.
+      if (this.reader) return this.reader(a, b);
       const r = await fetch(this._src, { headers: { Range: `bytes=${a}-${b}` } });
       if (r.status !== 206) throw new Error("Sin acceso por partes (" + r.status + ")");
       return new Uint8Array(await r.arrayBuffer());
