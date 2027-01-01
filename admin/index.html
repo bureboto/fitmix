@@ -60,12 +60,12 @@ button{cursor:pointer}
 .side button{background:none;border:0;color:var(--txt2);text-align:left;padding:13px 18px;border-radius:99px;display:flex;gap:14px;align-items:center;font-size:15px;transition:background .15s}
 .side button .ms{font-size:22px}
 .side button:hover{background:var(--soft)}
-.side button.on{background:var(--inv);color:var(--invtxt)}.side button.on .ms{color:var(--pink);font-variation-settings:'FILL' 1}
+.side button.on{background:var(--inv);color:var(--invtxt)}.side button.on .ms{font-variation-settings:'FILL' 1}
 .side .sp{flex:1}
 main{padding:14px clamp(4px,1.5vw,20px) 30px;min-width:0;position:relative}
 .tr{position:absolute;top:14px;right:clamp(4px,1.5vw,20px);display:flex;gap:10px}
 .tr button{width:46px;height:46px;border-radius:50%;border:0;background:var(--card);display:grid;place-items:center}
-.tr .av{background:var(--pink);color:var(--white);font-weight:700}
+.tr .av{background:var(--inv);color:var(--invtxt);font-weight:700}
 h1{font-family:var(--disp);font-size:46px;margin:0 0 4px;letter-spacing:0;font-weight:400;line-height:1.1;padding-right:120px}
 .lead{color:var(--mut);margin:0 0 26px;max-width:760px}
 h3{font-family:var(--disp);font-size:26px;font-weight:400;letter-spacing:0;margin:0;line-height:1.15}
@@ -76,7 +76,7 @@ h3{font-family:var(--disp);font-size:26px;font-weight:400;letter-spacing:0;margi
 .btn{border:1.5px solid var(--bd);background:var(--card);border-radius:99px;padding:9px 16px;font-weight:600;display:inline-flex;gap:6px;align-items:center;transition:.15s}
 .btn:hover{border-color:var(--mut)}
 .btn.dark{background:var(--inv);color:var(--invtxt);border-color:var(--inv)}
-.btn.pink{background:var(--pink);color:var(--white);border-color:var(--pink)}
+.btn.pink{background:var(--inv);color:var(--invtxt);border-color:var(--inv)}
 .btn.sm{padding:5px 11px;font-size:12.5px}
 .btn.ghost{border-color:transparent;background:none}
 .btn.danger{color:var(--no)}
@@ -104,7 +104,7 @@ label small{font-weight:400;color:var(--mut)}
 .stat .go{position:absolute;right:24px;bottom:26px;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:0 2px 10px -4px #0003}
 .stat .dots{position:absolute;right:26px;top:28px;color:var(--mut)}
 /* negra en modo claro; blanca en modo oscuro */
-.stat.dark{background:var(--inv);color:var(--invtxt)}.stat.dark .ic{background:var(--pink);color:var(--white)}.stat.dark .n{color:var(--pink)}.stat.dark .go{background:color-mix(in srgb,var(--inv) 85%,var(--invtxt));color:var(--invtxt);box-shadow:none}.stat.dark .dots{color:var(--invtxt)}
+.stat.dark{background:var(--inv);color:var(--invtxt)}.stat.dark .ic{background:var(--pink);color:var(--white)}.stat.dark .n{color:var(--invtxt)}.stat.dark .go{background:color-mix(in srgb,var(--inv) 85%,var(--invtxt));color:var(--invtxt);box-shadow:none}.stat.dark .dots{color:var(--invtxt)}
 .stat.soft{background:var(--card)}.stat.soft .ic{background:var(--soft2)}.stat.soft .go{background:var(--soft2);box-shadow:none}
 .stat.pink{background:var(--pink);color:var(--white)}.stat.pink .ic{background:var(--black);color:var(--white)}.stat.pink .go{background:color-mix(in srgb,var(--pink) 80%,var(--white));color:var(--white);box-shadow:none}.stat.pink .dots{color:var(--white)}
 .usage{display:grid;grid-template-columns:1fr auto;gap:22px;align-items:center}@media(max-width:800px){.usage{grid-template-columns:1fr}}
@@ -226,7 +226,7 @@ VIEWS.resumen=async()=>{loading('Resumen');let s,st=null;try{[s,st]=await Promis
     chart=`<div class="chart">${arr.map(d=>`<div class="c ${d===top?'hi':''}" title="${d.plays} reproducciones">${d===top?`<b style="bottom:${d.plays/mx*100}%">${d.plays} repro.</b>`:''}<i style="height:${Math.max(2,d.plays/mx*100)}%"></i><span>${d.day%5===1||d===top?d.day:''}</span></div>`).join('')}</div>`}
   const mName=st?new Date(st.month+'-15').toLocaleDateString('es-MX',{month:'long',year:'numeric'}):'';
   main().innerHTML=`<h1>${hi}</h1><p class="lead">Así va FitMix hoy: usuarios, mezclas y lo que más se escucha.</p>
-  <div class="grid big">${stat('dark','group','Usuarios activos',s.users.active,'usuarios')}${stat('soft','headphones','Reproducciones este mes',s.plays,'estadisticas')}${stat('pink','schedule','Horas escuchadas este mes',`${s.hours}<small>h</small>`,'estadisticas')}</div>
+  <div class="grid big">${stat('dark','group','Usuarios activos',s.users.active,'usuarios')}${stat('soft','headphones','Reproducciones este mes',s.plays,'estadisticas')}${stat('soft','schedule','Horas escuchadas este mes',`${s.hours}<small>h</small>`,'estadisticas')}</div>
   <div class="card usage" style="margin-top:18px"><div><div class="pillh"><h3>Espacio y catálogo</h3><button class="btn sm" data-go="mezclas">Ver mezclas <span class="ms" style="font-size:18px">chevron_right</span></button></div>
     <div style="margin-top:14px;font-size:15px">${fmtBytes(s.bytes)} <span class="muted">de 10 GB gratis en el bucket</span></div><div class="hatch"><i style="width:${pct}%"></i></div></div>
     <div class="mini"><div><div class="l">Mezclas</div><div class="n">${s.mixes}</div></div><div><div class="l">Con notificaciones</div><div class="n">${s.subscriptions}<small>tel.</small></div></div></div></div>
