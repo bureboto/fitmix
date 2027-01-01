@@ -48,13 +48,13 @@ button{cursor:pointer}
 .side .logo{margin:0 10px 34px}
 /* encabezado del menú: dos "F" rosas difuminadas que crecen y decrecen muy lento; el logo usa "difference"
    (blanco sobre blanco = negro, blanco sobre rosa = verde) para que cambie de color con el fondo */
-.brand{position:relative;margin:-28px -18px 26px;height:150px;border-radius:var(--r) var(--r) 0 0;overflow:hidden;isolation:isolate;background:var(--brandbg);display:grid;place-items:center}
-.brand i{position:absolute;width:230px;height:230px;color:var(--pink);filter:blur(13px);will-change:transform}
+.brand{position:relative;margin:-28px -18px 26px;height:6rem;border-radius:var(--r) var(--r) 0 0;overflow:hidden;isolation:isolate;background:var(--brandbg);display:grid;place-items:center}
+.brand i{position:absolute;width:170px;height:170px;color:var(--pink);filter:blur(13px);will-change:transform}
 .brand i svg{width:100%;height:100%;display:block}
-.brand .f1{left:-80px;bottom:-100px;animation:fpulse 17s ease-in-out infinite alternate}
-.brand .f2{right:-80px;top:-95px;animation:fpulse 23s ease-in-out -9s infinite alternate-reverse}
+.brand .f1{left:-65px;bottom:-85px;animation:fpulse 17s ease-in-out infinite alternate}
+.brand .f2{right:-60px;top:-80px;animation:fpulse 23s ease-in-out -9s infinite alternate-reverse}
 @keyframes fpulse{0%{transform:scale(.55) rotate(-6deg)}50%{transform:scale(1.05) rotate(4deg)}100%{transform:scale(1.35) rotate(-2deg)}}
-.brand .logo{margin:0;color:#FFFFFF;position:relative}.brand .logo .lgo{height:46px;mix-blend-mode:difference}
+.brand .logo{margin:0;color:#FFFFFF;position:relative}.brand .logo .lgo{height:40px;mix-blend-mode:difference}
 @media(prefers-reduced-motion:reduce){.brand i{animation:none}}
 
 .side button{background:none;border:0;color:var(--txt2);text-align:left;padding:13px 18px;border-radius:99px;display:flex;gap:14px;align-items:center;font-size:15px;transition:background .15s}
